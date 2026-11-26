@@ -99,5 +99,3 @@ Proposes a system architecture for incrementally maintaining indices that enable
 arbitrary sequences in large activity logs, and investigates alternatives for index building.
 
 ---
-
-*Missing a paper? Use the edit button at the top of this page to add it.*
