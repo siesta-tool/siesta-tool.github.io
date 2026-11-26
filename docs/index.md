@@ -92,5 +92,5 @@ an Apache Spark cluster. See [Architecture](concepts/architecture.md) for detail
 
 ---
 
-<small>SIESTA is developed at the [Data Engineering Lab (DATALAB)](https://datalab.csd.auth.gr/),
+<small>SIESTA is developed by the [Data Engineering Group of DATALAB](https://datalab.csd.auth.gr/),
 School of Informatics, Aristotle University of Thessaloniki, and is released under the MIT License.</small>
