@@ -1,0 +1,134 @@
+site_name: SIESTA Documentation
+site_description: >-
+  SIESTA - a Scalable Infrastructure for sEquential paTtern Analysis.
+  Spark-based indexing, pattern querying, declarative constraint mining and
+  process analysis over large and evolving event logs.
+site_url: https://siesta-tool.github.io/
+repo_url: https://github.com/siesta-tool/siesta
+repo_name: siesta-tool/siesta
+edit_uri: https://github.com/siesta-tool/siesta-tool.github.io/edit/main/docs/
+copyright: >-
+  Copyright &copy; SIESTA contributors, Data Engineering Lab (DATALAB),
+  Aristotle University of Thessaloniki. SIESTA is released under the MIT License.
+
+theme:
+  name: material
+  favicon: assets/images/favicon.png
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.edit
+    - toc.follow
+  icon:
+    logo: material/chart-timeline-variant
+    repo: fontawesome/brands/github
+
+extra_css:
+  - assets/stylesheets/extra.css
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.keys
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+plugins:
+  - search
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/siesta-tool
+      name: siesta-tool on GitHub
+    - icon: fontawesome/brands/docker
+      link: https://hub.docker.com/r/balaktsis/siesta
+      name: All-in-one Docker image
+    - icon: fontawesome/solid/flask
+      link: https://datalab.csd.auth.gr/
+      name: DATALAB, Aristotle University of Thessaloniki
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - getting-started/index.md
+      - Installation: getting-started/installation.md
+      - Quickstart: getting-started/quickstart.md
+      - Web UI: getting-started/ui.md
+  - Configuration:
+      - configuration/index.md
+      - System configuration: configuration/system.md
+      - Indexing configuration: configuration/indexing.md
+  - Usage:
+      - usage/index.md
+      - Indexing event logs: usage/indexing.md
+      - Pattern language: usage/pattern-language.md
+      - Querying: usage/querying.md
+      - Mining Declare constraints: usage/mining.md
+      - Process analysis: usage/analyser.md
+      - Log management: usage/manager.md
+      - API reference: usage/api.md
+  - Concepts:
+      - concepts/index.md
+      - Architecture: concepts/architecture.md
+      - Storage layout: concepts/storage.md
+      - Assumptions & limitations: concepts/assumptions.md
+  - Extending:
+      - extending/index.md
+      - Adding a module: extending/modules.md
+      - Adding a storage backend: extending/storage.md
+      - Contributing: extending/contributing.md
+  - Research:
+      - research/index.md
+      - Publications: research/publications.md
+      - Citing SIESTA: research/citing.md
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1090" width="100%" role="img" font-family="Helvetica, Arial, sans-serif">
+<title>Architecture (all-in-one image)</title>
+<defs>
+<marker id="a666666" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+<marker id="a6c8ebf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6c8ebf"/></marker>
+<marker id="a82b366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#82b366"/></marker>
+<marker id="a999999" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#999999"/></marker>
+<marker id="ad6b656" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d6b656"/></marker>
+<marker id="ad79b00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d79b00"/></marker>
+</defs>
+<rect width="1500" height="1090" fill="#ffffff"/>
+<text x="20" y="32.3" font-size="22" fill="#222222" text-anchor="start" font-weight="bold">SIESTA – all-in-one image  (balaktsis/siesta)</text>
+<text x="20" y="56.7" font-size="13" fill="#555555" text-anchor="start">One container on one host. A service is reachable from outside only if its SIESTA_*_PORT variable is set (it then binds 0.0.0.0); otherwise it binds 127.0.0.1. All state lives in the /data volume.</text>
+<rect x="250" y="76" width="1235" height="1000" rx="4" fill="none" stroke="#999999" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="258" y="98.2" font-size="13" fill="#666666" text-anchor="start" font-weight="bold">Docker host</text>
+<rect x="300" y="104" width="1165" height="836" rx="6" fill="#fafafa" stroke="#666666" stroke-width="1.2"/>
+<text x="310" y="129.1" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">Container  ·  tini → siesta-entrypoint → supervisord</text>
+<path d="M30,150 H200 V202.7 C157.5,193.4 72.5,216.65 30,202.7 Z" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="115.0" y="176.6" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">Event logs</text>
+<text x="115.0" y="192.2" font-size="12" fill="#222222" text-anchor="middle">CSV · XES</text>
+<g fill="none" stroke="#333333" stroke-width="1.6"><circle cx="115.0" cy="270" r="8" fill="#ffffff"/><line x1="115.0" y1="278" x2="115.0" y2="302"/><line x1="100" y1="286" x2="130" y2="286"/><line x1="115.0" y1="302" x2="102" y2="322"/><line x1="115.0" y1="302" x2="128" y2="322"/></g>
+<text x="115.0" y="339.2" font-size="12" fill="#222222" text-anchor="middle">Users &amp; apps</text>
+<text x="115.0" y="353.9" font-size="11" fill="#222222" text-anchor="middle">browser · curl · Web UI</text>
+<rect x="25" y="560" width="200" height="62" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="125.0" y="587.3" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">Optional clients</text>
+<text x="125.0" y="601.9" font-size="11" fill="#222222" text-anchor="middle">Spark/MinIO web UIs · S3 tools</text>
+<rect x="280" y="277" width="40" height="30" rx="2" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.2"/>
+<text x="300.0" y="295.1" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">8000</text>
+<text x="255" y="264.1" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">-p 8000:8000</text>
+<rect x="280" y="576" width="40" height="30" rx="2" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="300.0" y="594.1" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">…</text>
+<text x="125.0" y="638.9" font-size="10" fill="#666666" text-anchor="middle">published via other SIESTA_*_PORT variables</text>
+<rect x="350" y="150" width="450" height="455" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="575.0" y="174.0" font-size="15" fill="#222222" text-anchor="middle" font-weight="bold">Siesta API – FastAPI / uvicorn on :8000</text>
+<text x="575.0" y="189.8" font-size="11" fill="#222222" text-anchor="middle">also the Spark driver (SPARK_DRIVER_MEMORY), app UI :4040</text>
+<rect x="365" y="202" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="217.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/indexing/run</text>
+<text x="373" y="231.3" font-size="11" fill="#444444" text-anchor="start">build indices from CSV / XES (or start Kafka streaming)</text>
+<rect x="365" y="246" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="261.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/querying/statistics · detection · exploration</text>
+<text x="373" y="275.3" font-size="11" fill="#444444" text-anchor="start">pattern queries over the indices</text>
+<rect x="365" y="290" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="305.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/mining/run</text>
+<text x="373" y="319.3" font-size="11" fill="#444444" text-anchor="start">incremental Declare constraint discovery</text>
+<rect x="365" y="334" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="349.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/analyser/directly_follows · loop_detection · durations</text>
+<text x="373" y="363.3" font-size="11" fill="#444444" text-anchor="start">process analysis</text>
+<rect x="365" y="378" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="393.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/analyser/attribute_deviations · bottlenecks · temporal_deviations</text>
+<text x="373" y="407.3" font-size="11" fill="#444444" text-anchor="start">deviation and performance analysis</text>
+<rect x="365" y="422" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="437.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/analyser/ngrams · rare_rules · targeted_rules</text>
+<text x="373" y="451.3" font-size="11" fill="#444444" text-anchor="start">comparison of trace groups</text>
+<rect x="365" y="466" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="481.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/analyser/dfg_model · bpmn · petri_net</text>
+<text x="373" y="495.3" font-size="11" fill="#444444" text-anchor="start">process-model discovery</text>
+<rect x="365" y="510" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="525.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/manager/namespaces · log_metadata · tables · query · delete_*</text>
+<text x="373" y="539.3" font-size="11" fill="#444444" text-anchor="start">storage administration, read-only SQL</text>
+<rect x="365" y="554" width="420" height="38" rx="6" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="373" y="569.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">/docs · /health</text>
+<text x="373" y="583.3" font-size="11" fill="#444444" text-anchor="start">Swagger UI · health check</text>
+<rect x="860" y="150" width="580" height="300" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
+<text x="1150.0" y="174.0" font-size="15" fill="#222222" text-anchor="middle" font-weight="bold">Apache Spark 4.0.1 – standalone cluster</text>
+<rect x="880" y="200" width="220" height="80" rx="6" fill="#ffffff" stroke="#d79b00" stroke-width="1.2"/>
+<text x="990.0" y="227.8" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">Spark master</text>
+<text x="990.0" y="243.4" font-size="12" fill="#222222" text-anchor="middle">spark://127.0.0.1:7077</text>
+<text x="990.0" y="259.0" font-size="12" fill="#222222" text-anchor="middle">web UI :8080</text>
+<rect x="1190" y="200" width="230" height="80" rx="6" fill="#ffffff" stroke="#d79b00" stroke-width="1.2"/>
+<text x="1305.0" y="228.5" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">Spark worker</text>
+<text x="1305.0" y="244.1" font-size="12" fill="#222222" text-anchor="middle">web UI :8081</text>
+<text x="1305.0" y="258.7" font-size="11" fill="#222222" text-anchor="middle">SPARK_WORKER_CORES · _MEMORY</text>
+<rect x="1200" y="340" width="230" height="60" rx="6" fill="#ffffff" stroke="#d79b00" stroke-width="1.2"/>
+<rect x="1190" y="330" width="230" height="60" rx="6" fill="#ffffff" stroke="#d79b00" stroke-width="1.2"/>
+<text x="1305.0" y="356.3" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">Executors</text>
+<text x="1305.0" y="370.9" font-size="11" fill="#222222" text-anchor="middle">SPARK_EXECUTOR_CORES · _MEMORY</text>
+<text x="880" y="353.8" font-size="11" fill="#555555" text-anchor="start">scratch: /data/spark/tmp · /data/spark/work</text>
+<text x="880" y="368.1" font-size="11" fill="#555555" text-anchor="start">Delta Lake + hadoop-aws jars are baked in,</text>
+<text x="880" y="382.4" font-size="11" fill="#555555" text-anchor="start">no internet needed at runtime</text>
+<rect x="860" y="480" width="580" height="340" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="872" y="508.0" font-size="15" fill="#222222" text-anchor="start" font-weight="bold">MinIO – S3 API :9000 · console :9001</text>
+<rect x="875" y="525" width="550" height="280" rx="6" fill="#ffffff" stroke="#b85450" stroke-width="1.2"/>
+<text x="1150.0" y="546.2" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">bucket &lt;storage_namespace&gt; (default &quot;siesta&quot;) / &lt;log_name&gt;/</text>
+<text x="1150.0" y="560.9" font-size="11" fill="#555555" text-anchor="middle">Delta Lake tables</text>
+<path d="M895,581.48 A122.5,6.4799999999999995 0 0 1 1140,581.48 L1140,604.52 A122.5,6.4799999999999995 0 0 1 895,604.52 Z" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<path d="M895,581.48 A122.5,6.4799999999999995 0 0 0 1140,581.48" fill="none" stroke="#b85450" stroke-width="1.2"/>
+<text x="1017.5" y="600.4" font-size="12" fill="#222222" text-anchor="middle" font-family="Courier New, monospace">sequence_table</text>
+<path d="M1160,581.48 A122.5,6.4799999999999995 0 0 1 1405,581.48 L1405,604.52 A122.5,6.4799999999999995 0 0 1 1160,604.52 Z" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<path d="M1160,581.48 A122.5,6.4799999999999995 0 0 0 1405,581.48" fill="none" stroke="#b85450" stroke-width="1.2"/>
+<text x="1282.5" y="600.4" font-size="12" fill="#222222" text-anchor="middle" font-family="Courier New, monospace">activity_index</text>
+<path d="M895,625.48 A122.5,6.4799999999999995 0 0 1 1140,625.48 L1140,648.52 A122.5,6.4799999999999995 0 0 1 895,648.52 Z" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<path d="M895,625.48 A122.5,6.4799999999999995 0 0 0 1140,625.48" fill="none" stroke="#b85450" stroke-width="1.2"/>
+<text x="1017.5" y="644.4" font-size="12" fill="#222222" text-anchor="middle" font-family="Courier New, monospace">pairs_index</text>
+<path d="M1160,625.48 A122.5,6.4799999999999995 0 0 1 1405,625.48 L1405,648.52 A122.5,6.4799999999999995 0 0 1 1160,648.52 Z" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<path d="M1160,625.48 A122.5,6.4799999999999995 0 0 0 1405,625.48" fill="none" stroke="#b85450" stroke-width="1.2"/>
+<text x="1282.5" y="644.4" font-size="12" fill="#222222" text-anchor="middle" font-family="Courier New, monospace">count_table</text>
+<path d="M895,669.48 A122.5,6.4799999999999995 0 0 1 1140,669.48 L1140,692.52 A122.5,6.4799999999999995 0 0 1 895,692.52 Z" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<path d="M895,669.48 A122.5,6.4799999999999995 0 0 0 1140,669.48" fill="none" stroke="#b85450" stroke-width="1.2"/>
+<text x="1017.5" y="688.4" font-size="12" fill="#222222" text-anchor="middle" font-family="Courier New, monospace">metadata_table</text>
+<path d="M1160,669.48 A122.5,6.4799999999999995 0 0 1 1405,669.48 L1405,692.52 A122.5,6.4799999999999995 0 0 1 1160,692.52 Z" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<path d="M1160,669.48 A122.5,6.4799999999999995 0 0 0 1405,669.48" fill="none" stroke="#b85450" stroke-width="1.2"/>
+<text x="1282.5" y="688.4" font-size="12" fill="#222222" text-anchor="middle" font-family="Courier New, monospace">trace_metadata_table</text>
+<path d="M895,713.48 A122.5,6.4799999999999995 0 0 1 1140,713.48 L1140,736.52 A122.5,6.4799999999999995 0 0 1 895,736.52 Z" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<path d="M895,713.48 A122.5,6.4799999999999995 0 0 0 1140,713.48" fill="none" stroke="#b85450" stroke-width="1.2"/>
+<text x="1017.5" y="732.4" font-size="12" fill="#222222" text-anchor="middle" font-family="Courier New, monospace">last_checked_table</text>
+<path d="M1160,713.48 A122.5,6.4799999999999995 0 0 1 1405,713.48 L1405,736.52 A122.5,6.4799999999999995 0 0 1 1160,736.52 Z" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<path d="M1160,713.48 A122.5,6.4799999999999995 0 0 0 1405,713.48" fill="none" stroke="#b85450" stroke-width="1.2"/>
+<text x="1282.5" y="732.4" font-size="12" fill="#222222" text-anchor="middle" font-family="Courier New, monospace">declare_constraints/</text>
+<text x="895" y="771.0" font-size="11" fill="#555555" text-anchor="start">written by /indexing (incremental) and /mining (declare_constraints/, parquet);</text>
+<text x="895" y="785.3" font-size="11" fill="#555555" text-anchor="start">read by /querying, /analyser and /manager</text>
+<rect x="350" y="650" width="450" height="270" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2"/>
+<text x="575.0" y="672.2" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">Start-up – entrypoint, then supervisord in priority order</text>
+<rect x="362" y="695" width="98" height="95" rx="6" fill="#ffffff" stroke="#d6b656" stroke-width="1.2"/>
+<text x="411.0" y="725.0" font-size="10.5" fill="#222222" text-anchor="middle" font-weight="bold">render_config</text>
+<text x="411.0" y="738.7" font-size="10.5" fill="#222222" text-anchor="middle">env →</text>
+<text x="411.0" y="752.3" font-size="10.5" fill="#222222" text-anchor="middle">siesta.config.json</text>
+<text x="411.0" y="766.0" font-size="10.5" fill="#222222" text-anchor="middle">+ supervisord.conf</text>
+<rect x="470" y="695" width="98" height="95" rx="6" fill="#ffffff" stroke="#d6b656" stroke-width="1.2"/>
+<text x="519.0" y="738.7" font-size="10.5" fill="#222222" text-anchor="middle" font-weight="bold">minio</text>
+<text x="519.0" y="752.3" font-size="10.5" fill="#222222" text-anchor="middle">priority 10</text>
+<path d="M460,742 L470,742" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="578" y="695" width="98" height="95" rx="6" fill="#ffffff" stroke="#d6b656" stroke-width="1.2"/>
+<text x="627.0" y="731.9" font-size="10.5" fill="#222222" text-anchor="middle" font-weight="bold">spark master</text>
+<text x="627.0" y="745.5" font-size="10.5" fill="#222222" text-anchor="middle" font-weight="bold">+ worker</text>
+<text x="627.0" y="759.2" font-size="10.5" fill="#222222" text-anchor="middle">priority 20</text>
+<path d="M568,742 L578,742" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="686" y="695" width="98" height="95" rx="6" fill="#ffffff" stroke="#d6b656" stroke-width="1.2"/>
+<text x="735.0" y="725.0" font-size="10.5" fill="#222222" text-anchor="middle" font-weight="bold">siesta-api</text>
+<text x="735.0" y="738.7" font-size="10.5" fill="#222222" text-anchor="middle">priority 30</text>
+<text x="735.0" y="752.3" font-size="10.5" fill="#222222" text-anchor="middle">waits for MinIO</text>
+<text x="735.0" y="766.0" font-size="10.5" fill="#222222" text-anchor="middle">+ master</text>
+<path d="M676,742 L686,742" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<text x="392" y="836.7" font-size="11" fill="#555555" text-anchor="start">Invalid settings (bad or clashing port, MinIO</text>
+<text x="392" y="851.0" font-size="11" fill="#555555" text-anchor="start">password &lt; 8 chars) stop the container.</text>
+<text x="392" y="865.3" font-size="11" fill="#555555" text-anchor="start">HEALTHCHECK: GET /health every 30 s.</text>
+<text x="392" y="879.6" font-size="11" fill="#555555" text-anchor="start">Ready in about one minute.</text>
+<rect x="350" y="965" width="680" height="95" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2"/>
+<text x="690.0" y="987.3" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">Configuration</text>
+<text x="690.0" y="1002.0" font-size="11" fill="#222222" text-anchor="middle">(docker run -e · compose environment / .env)</text>
+<text x="690.0" y="1016.3" font-size="11" fill="#222222" text-anchor="middle">SIESTA_*_PORT · MINIO_ROOT_USER / MINIO_ROOT_PASSWORD · SIESTA_CONFIG_OVERRIDE</text>
+<text x="690.0" y="1030.6" font-size="11" fill="#222222" text-anchor="middle">SPARK_WORKER_CORES / _MEMORY · SPARK_DRIVER_MEMORY · SPARK_EXECUTOR_* · SPARK_DAEMON_MEMORY</text>
+<text x="690.0" y="1044.9" font-size="11" fill="#222222" text-anchor="middle">SPARK_CORES_MAX · SPARK_SHUFFLE_PARTITIONS · SPARK_DRIVER_HOST / _PORT · SPARK_BLOCKMANAGER_PORT</text>
+<path d="M1110,970 A165.0,10 0 0 1 1440,970 L1440,1050 A165.0,10 0 0 1 1110,1050 Z" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
+<path d="M1110,970 A165.0,10 0 0 0 1440,970" fill="none" stroke="#82b366" stroke-width="1.2"/>
+<text x="1275.0" y="1010.3" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">/data volume</text>
+<text x="1275.0" y="1024.9" font-size="11" fill="#222222" text-anchor="middle">minio/ · spark/tmp · spark/work · output/</text>
+<path d="M115,212 L115,255" fill="none" stroke="#999999" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#a999999)"/>
+<path d="M140,292 L280,292" fill="none" stroke="#6c8ebf" stroke-width="2" stroke-linejoin="round" marker-end="url(#a6c8ebf)"/>
+<rect x="135.89999999999998" y="269.0" width="138.20000000000002" height="18" fill="#ffffff" opacity="0.92"/>
+<text x="205" y="282.0" font-size="11" text-anchor="middle" fill="#333333">HTTP · REST + uploads</text>
+<path d="M320,292 L350,292" fill="none" stroke="#6c8ebf" stroke-width="2" stroke-linejoin="round" marker-end="url(#a6c8ebf)"/>
+<path d="M225,591 L280,591" fill="none" stroke="#6c8ebf" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#a6c8ebf)"/>
+<path d="M320,591 L330,591 L330,140 L990,140 L990,200" fill="none" stroke="#6c8ebf" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#a6c8ebf)"/>
+<rect x="546.1" y="131.0" width="187.8" height="18" fill="#ffffff" opacity="0.92"/>
+<text x="640" y="144.0" font-size="11" text-anchor="middle" fill="#333333">web UIs :8080 · :8081 · :4040</text>
+<path d="M330,591 L330,630 L845,630 L845,500 L860,500" fill="none" stroke="#6c8ebf" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#a6c8ebf)"/>
+<rect x="521.6" y="621.0" width="156.8" height="18" fill="#ffffff" opacity="0.92"/>
+<text x="600" y="634.0" font-size="11" text-anchor="middle" fill="#333333">S3 :9000 · console :9001</text>
+<path d="M800,240 L880,240" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="798.8" y="217.0" width="82.4" height="18" fill="#ffffff" opacity="0.92"/>
+<text x="840" y="230.0" font-size="11" text-anchor="middle" fill="#333333">submit :7077</text>
+<path d="M1100,240 L1190,240" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<path d="M1305,280 L1305,330" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="1317.4" y="296.0" width="45.2" height="18" fill="#ffffff" opacity="0.92"/>
+<text x="1340" y="309.0" font-size="11" text-anchor="middle" fill="#333333">launch</text>
+<path d="M1305,390 L1305,525" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)" marker-start="url(#ad79b00)"/>
+<rect x="1248.3" y="439.0" width="113.4" height="32" fill="#ffffff" opacity="0.92"/>
+<text x="1305" y="452.0" font-size="11" text-anchor="middle" fill="#333333">s3a:// Delta Lake</text>
+<text x="1305" y="466.0" font-size="11" text-anchor="middle" fill="#333333">read / write</text>
+<path d="M800,585 L875,585" fill="none" stroke="#d79b00" stroke-width="2" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="803.0" y="590.0" width="70.0" height="32" fill="#ffffff" opacity="0.92"/>
+<text x="838" y="603.0" font-size="11" text-anchor="middle" fill="#333333">upload log</text>
+<text x="838" y="617.0" font-size="11" text-anchor="middle" fill="#333333">(boto3)</text>
+<path d="M1275,820 L1275,960" fill="none" stroke="#82b366" stroke-width="2" stroke-linejoin="round" marker-end="url(#a82b366)" marker-start="url(#a82b366)"/>
+<rect x="1236.9" y="881.0" width="76.2" height="18" fill="#ffffff" opacity="0.92"/>
+<text x="1275" y="894.0" font-size="11" text-anchor="middle" fill="#333333">/data/minio</text>
+<path d="M378,965 L378,790" fill="none" stroke="#d6b656" stroke-width="2" stroke-linejoin="round" marker-end="url(#ad6b656)"/>
+<rect x="363.3" y="941.0" width="113.4" height="18" fill="#ffffff" opacity="0.92"/>
+<text x="420" y="954.0" font-size="11" text-anchor="middle" fill="#333333">rendered at start</text>
+<rect x="20" y="700" width="215" height="230" rx="6" fill="#ffffff" stroke="#999999" stroke-width="1.2"/>
+<text x="30" y="724.2" font-size="13" fill="#222222" text-anchor="start" font-weight="bold">Legend</text>
+<path d="M35,745 L80,745" fill="none" stroke="#6c8ebf" stroke-width="2" stroke-linejoin="round" marker-end="url(#a6c8ebf)"/>
+<text x="90" y="748.1" font-size="11" fill="#222222" text-anchor="start">HTTP request path</text>
+<path d="M35,775 L80,775" fill="none" stroke="#6c8ebf" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#a6c8ebf)"/>
+<text x="90" y="778.1" font-size="11" fill="#222222" text-anchor="start">web UIs · S3 (optional)</text>
+<path d="M35,805 L80,805" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<text x="90" y="808.1" font-size="11" fill="#222222" text-anchor="start">control (start · submit)</text>
+<path d="M35,835 L80,835" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)" marker-start="url(#ad79b00)"/>
+<text x="90" y="838.1" font-size="11" fill="#222222" text-anchor="start">data (Delta over s3a://)</text>
+<path d="M35,865 L80,865" fill="none" stroke="#82b366" stroke-width="2" stroke-linejoin="round" marker-end="url(#a82b366)" marker-start="url(#a82b366)"/>
+<text x="90" y="868.1" font-size="11" fill="#222222" text-anchor="start">local disk (/data volume)</text>
+<path d="M35,895 L80,895" fill="none" stroke="#d6b656" stroke-width="2" stroke-linejoin="round" marker-end="url(#ad6b656)"/>
+<text x="90" y="898.1" font-size="11" fill="#222222" text-anchor="start">configuration</text>
+</svg>

@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 690" width="100%" role="img" font-family="Helvetica, Arial, sans-serif">
+<title>Workflows</title>
+<defs>
+<marker id="a666666" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+<marker id="ad79b00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d79b00"/></marker>
+</defs>
+<rect width="1660" height="690" fill="#ffffff"/>
+<text x="20" y="32.3" font-size="22" fill="#222222" text-anchor="start" font-weight="bold">Typical SIESTA workflows</text>
+<text x="20" y="56.7" font-size="13" fill="#555555" text-anchor="start">Every request goes client → Siesta API. The API runs a Spark job; indices and mined constraints are Delta/parquet tables in MinIO, so later requests reuse them without re-reading the raw log.</text>
+<text x="325.0" y="91.7" font-size="13" fill="#555555" text-anchor="middle" font-weight="bold">Request (HTTP)</text>
+<text x="620.0" y="91.7" font-size="13" fill="#555555" text-anchor="middle" font-weight="bold">Reads</text>
+<text x="915.0" y="91.7" font-size="13" fill="#555555" text-anchor="middle" font-weight="bold">Spark job</text>
+<text x="1210.0" y="91.7" font-size="13" fill="#555555" text-anchor="middle" font-weight="bold">Stores in MinIO</text>
+<text x="1505.0" y="91.7" font-size="13" fill="#555555" text-anchor="middle" font-weight="bold">Returns</text>
+<rect x="20" y="108" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
+<text x="95.0" y="149.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Index a log</text>
+<rect x="190" y="108" width="270" height="76" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="325.0" y="142.0" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/indexing/run</text>
+<text x="325.0" y="156.3" font-size="11" fill="#222222" text-anchor="middle">log_file (CSV / XES) + index_config</text>
+<rect x="485" y="108" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="620.0" y="142.0" font-size="11" fill="#222222" text-anchor="middle">the uploaded file</text>
+<text x="620.0" y="156.3" font-size="11" fill="#222222" text-anchor="middle">field_mappings → trace_id, activity, timestamp</text>
+<path d="M460,146 L485,146" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="780" y="108" width="270" height="76" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
+<text x="915.0" y="134.8" font-size="11" fill="#222222" text-anchor="middle">parse events, assign positions,</text>
+<text x="915.0" y="149.1" font-size="11" fill="#222222" text-anchor="middle">build activity, pair and count indices</text>
+<text x="915.0" y="163.4" font-size="11" fill="#222222" text-anchor="middle">(re-runs add only the new events)</text>
+<path d="M755,146 L780,146" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="1075" y="108" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="1210.0" y="134.8" font-size="11" fill="#222222" text-anchor="middle">sequence_table · activity_index · pairs_index</text>
+<text x="1210.0" y="149.1" font-size="11" fill="#222222" text-anchor="middle">count_table · metadata_table</text>
+<text x="1210.0" y="163.4" font-size="11" fill="#222222" text-anchor="middle">trace_metadata_table · last_checked_table</text>
+<path d="M1050,146 L1075,146" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="1370" y="108" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="1505.0" y="149.1" font-size="11" fill="#222222" text-anchor="middle">JSON: status + run time</text>
+<path d="M1345,146 L1370,146" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="20" y="200" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
+<text x="95.0" y="241.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Pattern query</text>
+<rect x="190" y="200" width="270" height="76" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="325.0" y="226.8" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/querying/detection</text>
+<text x="325.0" y="241.1" font-size="11" fill="#222222" text-anchor="middle">{&quot;query&quot;: {&quot;pattern&quot;: &quot;A B&quot;}}</text>
+<text x="325.0" y="255.4" font-size="11" fill="#222222" text-anchor="middle">also statistics · exploration</text>
+<rect x="485" y="200" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="620.0" y="234.0" font-size="11" fill="#222222" text-anchor="middle">pairs_index · metadata_table</text>
+<text x="620.0" y="248.3" font-size="11" fill="#222222" text-anchor="middle">(count_table for statistics / exploration)</text>
+<path d="M460,238 L485,238" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="780" y="200" width="270" height="76" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
+<text x="915.0" y="234.0" font-size="11" fill="#222222" text-anchor="middle">prune traces by required pairs,</text>
+<text x="915.0" y="248.3" font-size="11" fill="#222222" text-anchor="middle">match the pattern trace by trace (OpenCEP)</text>
+<path d="M755,238 L780,238" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="1075" y="200" width="270" height="76" rx="6" fill="none" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1210.0" y="241.1" font-size="11" fill="#999999" text-anchor="middle">–</text>
+<path d="M1050,238 L1075,238" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="1370" y="200" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="1505.0" y="241.1" font-size="11" fill="#222222" text-anchor="middle">JSON: matching traces and positions</text>
+<path d="M1345,238 L1370,238" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="20" y="292" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
+<text x="95.0" y="333.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Process analysis</text>
+<rect x="190" y="292" width="270" height="76" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="325.0" y="318.8" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/analyser/loop_detection</text>
+<text x="325.0" y="333.1" font-size="11" fill="#222222" text-anchor="middle">(likewise: durations, directly_follows,</text>
+<text x="325.0" y="347.4" font-size="11" fill="#222222" text-anchor="middle">bottlenecks, deviations …)</text>
+<rect x="485" y="292" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="620.0" y="333.1" font-size="11" fill="#222222" text-anchor="middle">sequence_table · metadata_table</text>
+<path d="M460,330 L485,330" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="780" y="292" width="270" height="76" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
+<text x="915.0" y="326.0" font-size="11" fill="#222222" text-anchor="middle">group events per trace (or grouping_key)</text>
+<text x="915.0" y="340.3" font-size="11" fill="#222222" text-anchor="middle">and compute loops / durations / …</text>
+<path d="M755,330 L780,330" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="1075" y="292" width="270" height="76" rx="6" fill="none" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1210.0" y="333.1" font-size="11" fill="#999999" text-anchor="middle">–</text>
+<path d="M1050,330 L1075,330" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="1370" y="292" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="1505.0" y="333.1" font-size="11" fill="#222222" text-anchor="middle">JSON (or CSV / HTML)</text>
+<path d="M1345,330 L1370,330" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="20" y="384" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
+<text x="95.0" y="425.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Constraint mining</text>
+<rect x="190" y="384" width="270" height="76" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="325.0" y="410.8" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/mining/run</text>
+<text x="325.0" y="425.1" font-size="11" fill="#222222" text-anchor="middle">categories · support / confidence /</text>
+<text x="325.0" y="439.4" font-size="11" fill="#222222" text-anchor="middle">interest thresholds</text>
+<rect x="485" y="384" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="620.0" y="418.0" font-size="11" fill="#222222" text-anchor="middle">sequence_table (events added since</text>
+<text x="620.0" y="432.3" font-size="11" fill="#222222" text-anchor="middle">the last run) · activity_index</text>
+<path d="M460,422 L485,422" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="780" y="384" width="270" height="76" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
+<text x="915.0" y="410.8" font-size="11" fill="#222222" text-anchor="middle">mine Declare: positional · existential ·</text>
+<text x="915.0" y="425.1" font-size="11" fill="#222222" text-anchor="middle">ordered · unordered · negation</text>
+<text x="915.0" y="439.4" font-size="11" fill="#222222" text-anchor="middle">(optionally branched)</text>
+<path d="M755,422 L780,422" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="1075" y="384" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="1210.0" y="418.0" font-size="11" fill="#222222" text-anchor="middle">declare_constraints/ (parquet)</text>
+<text x="1210.0" y="432.3" font-size="11" fill="#222222" text-anchor="middle">+ metadata (last mined timestamp)</text>
+<path d="M1050,422 L1075,422" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="1370" y="384" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="1505.0" y="425.1" font-size="11" fill="#222222" text-anchor="middle">JSON rows (streamed); CSV in output/</text>
+<path d="M1345,422 L1370,422" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="20" y="476" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
+<text x="95.0" y="517.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Compare &amp; model</text>
+<rect x="190" y="476" width="270" height="76" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="325.0" y="502.8" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/analyser/</text>
+<text x="325.0" y="517.1" font-size="11" fill="#222222" text-anchor="middle">ngrams · rare_rules · targeted_rules</text>
+<text x="325.0" y="531.4" font-size="11" fill="#222222" text-anchor="middle">dfg_model · bpmn · petri_net</text>
+<rect x="485" y="476" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="620.0" y="502.8" font-size="11" fill="#222222" text-anchor="middle">sequence_table</text>
+<text x="620.0" y="517.1" font-size="11" fill="#222222" text-anchor="middle">(trace groups via separating_key /</text>
+<text x="620.0" y="531.4" font-size="11" fill="#222222" text-anchor="middle">separating_groups)</text>
+<path d="M460,514 L485,514" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="780" y="476" width="270" height="76" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
+<text x="915.0" y="510.0" font-size="11" fill="#222222" text-anchor="middle">diff n-grams / rules between groups,</text>
+<text x="915.0" y="524.3" font-size="11" fill="#222222" text-anchor="middle">or discover a model (Spark DFG → pm4py)</text>
+<path d="M755,514 L780,514" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="1075" y="476" width="270" height="76" rx="6" fill="none" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1210.0" y="517.1" font-size="11" fill="#999999" text-anchor="middle">–</text>
+<path d="M1050,514 L1075,514" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="1370" y="476" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="1505.0" y="510.0" font-size="11" fill="#222222" text-anchor="middle">JSON comparison · .xml / .bpmn / .pnml</text>
+<text x="1505.0" y="524.3" font-size="11" fill="#222222" text-anchor="middle">model, PNG or HTML</text>
+<path d="M1345,514 L1370,514" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="20" y="568" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
+<text x="95.0" y="609.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Manage logs</text>
+<rect x="190" y="568" width="270" height="76" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="325.0" y="602.0" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/manager/</text>
+<text x="325.0" y="616.3" font-size="11" fill="#222222" text-anchor="middle">namespaces · log_metadata · tables · query</text>
+<rect x="485" y="568" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="620.0" y="602.0" font-size="11" fill="#222222" text-anchor="middle">metadata_table, or any table</text>
+<text x="620.0" y="616.3" font-size="11" fill="#222222" text-anchor="middle">(registered as Spark SQL views)</text>
+<path d="M460,606 L485,606" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="780" y="568" width="270" height="76" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
+<text x="915.0" y="602.0" font-size="11" fill="#222222" text-anchor="middle">read-only SQL (SELECT / WITH / SHOW /</text>
+<text x="915.0" y="616.3" font-size="11" fill="#222222" text-anchor="middle">DESCRIBE / EXPLAIN)</text>
+<path d="M755,606 L780,606" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
+<rect x="1075" y="568" width="270" height="76" rx="6" fill="none" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1210.0" y="609.1" font-size="11" fill="#999999" text-anchor="middle">–</text>
+<path d="M1050,606 L1075,606" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="1370" y="568" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="1505.0" y="609.1" font-size="11" fill="#222222" text-anchor="middle">JSON</text>
+<path d="M1345,606 L1370,606" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<text x="20" y="675.1" font-size="11" fill="#555555" text-anchor="start">Arrows into and out of the Spark job are table reads and writes (s3a://, Delta Lake). Try every endpoint interactively from Swagger at http://&lt;host&gt;:8000/docs.</text>
+</svg>

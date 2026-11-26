@@ -1,0 +1,46 @@
+/* SIESTA brand colours, taken from the SIESTA logo (indigo -> teal gradient). */
+:root {
+  --md-primary-fg-color: #3f4597;
+  --md-primary-fg-color--light: #5a5fb8;
+  --md-primary-fg-color--dark: #2f3372;
+  --md-accent-fg-color: #1fa898;
+  --md-accent-fg-color--transparent: rgba(31, 168, 152, 0.1);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #2f3372;
+  --md-accent-fg-color: #2cc4b2;
+}
+
+.md-header,
+.md-tabs {
+  background: linear-gradient(90deg, #3f4597 0%, #2f7f93 60%, #1fa898 100%);
+}
+
+/* Hero block on the landing page */
+.siesta-hero {
+  text-align: center;
+  margin: 1rem 0 2rem 0;
+}
+.siesta-hero img {
+  max-width: 340px;
+  width: 60%;
+}
+.siesta-hero p {
+  font-size: 1.05rem;
+}
+
+/* Keep wide tables readable */
+.md-typeset table:not([class]) {
+  font-size: 0.72rem;
+}
+.md-typeset table:not([class]) td code {
+  white-space: nowrap;
+}
+
+/* Accessible-only heading (landing page) */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
