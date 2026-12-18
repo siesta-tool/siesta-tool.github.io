@@ -1,127 +1,138 @@
 # Adding a module
 
-A module is a Python package under `siesta/modules/` whose `main.py` defines a subclass of
-`SiestaModule`. At start-up SIESTA imports every `siesta.modules.<package>.main`, instantiates every
-`SiestaModule` subclass it finds and calls its `startup()`. No registration code is needed.
+Create `siesta/modules/<name>/__init__.py` and `siesta/modules/<name>/main.py`. At startup SIESTA
+imports every `siesta.modules.<name>.main`, instantiates each `SiestaModule` subclass defined there
+and calls its `startup()`. No registration is needed.
+
+## A minimal module
+
+```python title="siesta/modules/counter/main.py"
+from pydantic import BaseModel
+
+from siesta.core.interfaces import SiestaModule
+
+
+class CountConfig(BaseModel):
+    log_name: str = "example_log"
+    storage_namespace: str = "siesta"
+
+
+class Counting(SiestaModule):
+    name = "counter"            # command-line name, and its key in module_defaults
+    version = "1.0.0"
+    route_prefix = "counting"   # URLs are /counting/<endpoint>
+
+    def register_routes(self):
+        return {"events": ("POST", self.count_events)}   # POST /counting/events
+
+    def count_events(self, request: CountConfig):
+        config = self.merge_config(CountConfig, request)    # defaults < module_defaults < request
+        self.require_log(config)
+        return {"code": 200, "events": self.storage.read_sequence_table(self.load_metadata(config)).count()}
+
+    def cli_run(self, args):
+        return self.count_events(CountConfig(**self.cli_config(args, "count_config")))
+```
+
+```bash
+# API (after restarting SIESTA)
+curl -X POST http://localhost:8000/counting/events \
+  -H 'Content-Type: application/json' -d '{"log_name": "groundtruth"}'
+
+# Command line
+echo '{"log_name": "groundtruth"}' > count.json
+python main.py counter --config config/siesta.config.json --count_config count.json
+```
+
+Both runs are recorded as [tasks](../usage/tasks.md). List extra dependencies in a
+`requirements.txt` in the module's folder; `siesta/install_dependencies.py` installs every
+`requirements.txt` under `siesta/` (remember to add them to the Docker images too).
 
 ## The interface
 
 ```python
 class SiestaModule(ABC):
-    name: ClassVar[str] = "Unnamed Module"     # CLI name:  python3 main.py <name> ...
+    name: ClassVar[str] = "Unnamed Module"   # command-line name and key in module_defaults
     version: ClassVar[str] = "unversioned"
+    route_prefix: ClassVar[str] = ""         # URL prefix; defaults to the lowercase class name
+    cli_as_task: ClassVar[bool] = True       # record command-line runs as tasks
+    needs_spark: ClassVar[bool] = True       # start Spark and storage for command-line runs
 
-    def register_routes(self) -> ApiRoutes | None:
-        """Return {endpoint: (METHOD, callable[, fastapi_options])}."""
-
-    def startup(self) -> None:
-        """Called once when the framework starts."""
-
-    def cli_run(self, args: Any, **kwargs: Any) -> Any:
-        """Called in CLI mode with the remaining command-line arguments."""
+    def register_routes(self) -> ApiRoutes | None: ...  # {endpoint: (METHOD, handler[, options])}
+    def startup(self) -> None: ...                       # called once at startup
+    def cli_run(self, args, **kwargs) -> Any: ...        # called with the arguments after the module name
 ```
 
-- `register_routes()` maps endpoint names to `("GET" | "POST" | "PUT" | "DELETE", handler)` or
-  `(method, handler, options)`, where `options` are passed to FastAPI's route decorator. Each route
-  is mounted at **`/<class name in lower case>/<endpoint>`** and tagged with the class name in the
-  OpenAPI docs. Handlers are ordinary FastAPI endpoint functions, so Pydantic models, `Body`,
-  `Form`, `UploadFile` and `Query` parameters work as usual.
-- `cli_run()` receives the arguments after the module name (typically `--<name>_config <file>`).
-- A module that returns `None` from `register_routes()` is CLI-only; one that does not implement
-  `cli_run()` is API-only.
+- **Routes.** `register_routes()` maps endpoint names to `("GET" | "POST" | "PUT" | "DELETE",
+  handler)` or `(method, handler, options)`. Each route is mounted at
+  **`/<route_prefix>/<endpoint>`** and tagged with the prefix in Swagger. Handlers are ordinary
+  FastAPI endpoint functions, so Pydantic models, `Body`, `Form`, `UploadFile` and `Query`
+  parameters work as usual.
+- **Route options.** `options` are passed to FastAPI's route decorator, plus two of SIESTA's own:
+    - `"task": False` runs the endpoint as a plain request, without a pid. Use it for quick
+      lookups.
+    - `"media_type": func` names the media type of a response that is not always JSON. `func`
+      receives the endpoint's arguments; the media type is sent before the task ends (see
+      `media_type` in `siesta/modules/analyser/config.py`).
+- **Command line.** `cli_run()` receives the arguments after the module name, typically
+  `--<name>_config <file>`. Its return value becomes the task's result; a returned file path is
+  stored as a file result. A module that returns `None` from `register_routes()` is
+  command-line only; one that does not implement `cli_run()` is API only.
 
-## Example: trace-length statistics
+## Helpers
 
-The module below adds `POST /tracestats/lengths` and the CLI job `tracestats`.
+| Helper | Does |
+|---|---|
+| `merge_config(Model, request_or_dict)` | Composes a run's configuration: model defaults < `module_defaults` (`"*"`, then `name`) < the keys the request set. Returns a validated dict. |
+| `cli_config(args, "flag")` | Reads the JSON file given as `--flag <path>`. |
+| `require_log(config)` | Raises `ValueError` if `log_name` is missing or the log has not been indexed. |
+| `log_of(config)` / `load_metadata(config)` | A `MetaData` identifying the log, without / with reading its stored metadata. |
+| `result_name(config)` | Base name for result files: the base name of `output_path`, or the log name. |
+| `export(path, config)` | Command line: copies a result file to `<output_path>_<timestamp>.<ext>`. |
+| `bad_request(message)` (`siesta.core.interfaces`) | The standard `{"code": 400, "message": ...}` body. |
 
-```python title="siesta/modules/tracestats/main.py"
-import argparse
-import json
-from typing import Any, Dict
+## Writing results
 
-from pydantic import BaseModel, Field
-from pyspark.sql import functions as F
+Write local files only through `self.files`. Inside a task, files land in
+`output/results/<pid>/` and are deleted with the task:
 
-from siesta.core.interfaces import SiestaModule
-from siesta.core.storageFactory import get_storage_manager
-from siesta.model.StorageModel import MetaData
-
-
-class TraceStatsConfig(BaseModel):
-    log_name: str = Field(..., description="Name of the indexed log")
-    storage_namespace: str = Field("siesta", description="Storage namespace")
-
-
-class TraceStats(SiestaModule):
-    name = "tracestats"
-    version = "0.1.0"
-
-    def register_routes(self) -> SiestaModule.ApiRoutes | None:
-        return {"lengths": ("POST", self.api_lengths)}
-
-    def startup(self) -> None:
-        pass
-
-    # --- shared logic -------------------------------------------------------------
-    def _lengths(self, config: Dict[str, Any]) -> Dict[str, Any]:
-        storage = get_storage_manager()
-        metadata = MetaData(storage_namespace=config["storage_namespace"],
-                            log_name=config["log_name"])
-        metadata = storage.read_metadata_table(metadata)
-        events = storage.read_sequence_table(metadata)
-        stats = (events.groupBy("trace_id").count()
-                       .agg(F.min("count").alias("min"),
-                            F.avg("count").alias("avg"),
-                            F.max("count").alias("max"))
-                       .collect()[0].asDict())
-        return {"code": 200, "traces": metadata.trace_count, **stats}
-
-    # --- API ----------------------------------------------------------------------
-    def api_lengths(self, config: TraceStatsConfig) -> Any:
-        return self._lengths(config.model_dump())
-
-    # --- CLI ----------------------------------------------------------------------
-    def cli_run(self, args: Any, **kwargs: Any) -> Any:
-        parser = argparse.ArgumentParser(description="Trace-length statistics")
-        parser.add_argument("--tracestats_config", required=True)
-        parsed, _ = parser.parse_known_args(args)
-        with open(parsed.tracestats_config) as f:
-            config = TraceStatsConfig(**json.load(f)).model_dump()
-        result = self._lengths(config)
-        print(result)
-        return result
+```python
+def top_activities(self, request: CountConfig):
+    config = self.merge_config(CountConfig, request)
+    self.require_log(config)
+    events = self.storage.read_sequence_table(self.load_metadata(config))
+    counts = events.groupBy("activity").count().orderBy("count", ascending=False)
+    path = self.files.write_csv(counts, self.result_name(config))   # streamed, partition by partition
+    return self.files.file_response(path)                           # served as text/csv
 ```
 
-```text title="siesta/modules/tracestats/requirements.txt"
-# module-specific dependencies (none needed for this example)
-```
+`write_json`, `write_text`, `copy_in` (copy a file produced elsewhere) and `temp_path` (a scratch
+file removed when the task ends) work the same way.
 
-Use it:
+## Concurrency and cancellation
 
-```bash
-# API (after restarting SIESTA)
-curl -X POST http://localhost:8000/tracestats/lengths \
-  -H 'Content-Type: application/json' -d '{"log_name": "groundtruth"}'
+Requests to a module run as tasks, **at the same time, on the same module object**:
 
-# CLI
-echo '{"log_name": "groundtruth"}' > ts.json
-python3 main.py --config config/siesta.config.json tracestats --tracestats_config ts.json
-```
+- **Keep request state local.** Use local variables or a per-run object (the built-in modules use
+  `IndexRun`, `MiningRun`, `AnalysisRun`), never instance attributes.
+- **Lock what you change.** Wrap code that changes a log's tables in
+  `with log_lock(namespace, log_name):` from `siesta.core.taskManager`. Requests on the same log then
+  wait for each other (shown as `queued`), and can be cancelled while they wait.
+- **Spark jobs are cancelled with the task.** For long stretches of Python code, call
+  `check_cancelled()` now and then; it raises `TaskCancelled` if the task was cancelled.
+- **Protect writes that must finish.** Spark jobs started inside `with uncancellable():` are not
+  interrupted by a cancellation.
+- **Release cached data** with `release_spark_memory()` when a run ends; it only clears the cache if
+  no other task or stream is running.
 
 ## Conventions used by the built-in modules
 
-- **Pydantic config models with defaults.** Each module defines a `...Config(BaseModel)` with
-  `Field(default, description=...)`; the descriptions appear in the OpenAPI docs. Built-in modules
-  merge the user's JSON over `Config().model_dump()` defaults.
-- **`MetaData` identifies the log.** Build it from `storage_namespace` and `log_name`, then call
-  `storage.read_metadata_table(metadata)` to load counts and timestamps.
-- **Response shape.** Built-in endpoints return a JSON object with `code` (HTTP-like status), the
-  result, and usually `time` (seconds). Large tabular results can be returned as CSV with
-  `fastapi.responses.FileResponse` or streamed with `StreamingResponse`.
-- **Timing.** Wrap expensive steps with `timed(func, "Prefix: ", *args)` so they are logged when
-  `enable_timing` is on.
-- **Dependencies.** Put module-specific packages in `siesta/modules/<module>/requirements.txt`;
-  `siesta/install_dependencies.py` installs every `requirements.txt` under `siesta/`. Remember to
-  add them to the Docker images if you deploy with Docker.
+- **Layout.** `main.py` (routes, command line), `config.py` (request models), `runner.py` (what a
+  run does), and the algorithms in their own files.
+- **Pydantic request models with defaults.** Each field has `Field(default, description=...)`; the
+  descriptions appear in Swagger.
+- **Response shape.** A JSON object with `code` (HTTP-like status), the result, and usually `time`
+  (seconds). A `code` of 400 or more marks the task as `failed`. Large tables are written to CSV
+  and returned as a file or streamed.
 - **UI.** To expose the module in the Streamlit UI, add a page under `ui/modules/` and an entry in
   `MODULES` in `ui/app.py`.

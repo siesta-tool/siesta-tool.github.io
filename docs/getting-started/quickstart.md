@@ -1,192 +1,189 @@
 # Quickstart
 
-This walkthrough indexes the small sample log that ships with SIESTA and runs one query of each
-kind. It assumes the API is reachable at `http://localhost:8000` (for example the
-[all-in-one image](installation.md#option-a-all-in-one-docker-image)).
+This walkthrough indexes a small order log and asks questions about it. It assumes the API is
+reachable at `http://localhost:8000`, as after any [installation option](installation.md).
 
-## 1. Get the sample log
+## 1. Write a log
 
-`datasets/groundtruth.csv` in the SIESTA repository contains 5 traces and 32 events with three
-columns:
-
-```text
-trace_id,activity,timestamp
-1,D,2025-06-27T03:42:35
-1,A,2025-06-27T03:51:35
-1,D,2025-06-27T04:00:35
-1,C,2025-06-27T04:08:35
-...
-```
+Any log works whose events have a **trace ID**, an **activity** and a **timestamp**. Here each
+order is a trace:
 
 ```bash
-curl -LO https://raw.githubusercontent.com/siesta-tool/siesta/main/datasets/groundtruth.csv
+cat > orders.csv <<'CSV'
+order_id,event,time,channel
+o1,placed,2025-01-01T09:00:00,web
+o1,paid,2025-01-01T09:05:00,web
+o1,shipped,2025-01-02T08:00:00,web
+o2,placed,2025-01-01T10:00:00,app
+o2,cancelled,2025-01-01T10:30:00,app
+o3,placed,2025-01-01T11:00:00,web
+o3,paid,2025-01-01T11:02:00,web
+o3,packed,2025-01-01T15:00:00,web
+o3,shipped,2025-01-03T09:00:00,web
+CSV
 ```
 
-Ordered by timestamp, its traces are:
+## 2. Index it
 
-| trace_id | activities (position 0, 1, 2, ...) |
-|---|---|
-| 1 | D A D C |
-| 2 | B B D A A D A D B |
-| 3 | C E A E A |
-| 4 | D B E C D D A C D |
-| 5 | B A C C B B |
-
-## 2. Index the log
-
-The indexing endpoint takes a multipart form with the file and a JSON `index_config`. The
-`field_mappings.csv` entry tells SIESTA which CSV columns hold the trace id, the activity and the
-timestamp (see [Indexing configuration](../configuration/indexing.md)).
+Indexing has two steps. **Upload** stores the file as a batch of the log `orders`:
 
 ```bash
-curl -X POST http://localhost:8000/indexing/run \
-  -F 'index_config={"log_name": "groundtruth", "storage_namespace": "siesta",
-                    "field_mappings": {"csv": {"trace_id": "trace_id",
-                                               "activity": "activity",
-                                               "start_timestamp": "timestamp"}}}' \
-  -F "log_file=@groundtruth.csv"
+curl -X POST http://localhost:8000/indexing/upload -F log_name=orders -F log_file=@orders.csv
 ```
 
 ```json
-{"code": 200, "message": "Indexing: Batch processing completed.", "time": "..."}
+{"code": 200, "message": "Indexing: File stored. Run indexing to add it to the log.", "batch": "1766072400000000000_orders.csv"}
 ```
 
-SIESTA has now built the sequence table, the activity index, the pairs index and the count table
-for `groundtruth` under the `siesta` namespace (see [Storage layout](../concepts/storage.md)).
-Indexing the same `log_name` again with new events **appends** to these tables incrementally.
-
-## 3. Query the log
-
-All query endpoints take the same JSON body; only the endpoint decides the query type. The pattern
-syntax is described in [Pattern language](../usage/pattern-language.md).
-
-=== "Detection"
-
-    Which traces contain a `D`, followed (not necessarily directly) by any number of further `A`s and
-    then an `A`?
-
-    ```bash
-    curl -X POST http://localhost:8000/querying/detection \
-      -H 'Content-Type: application/json' \
-      -d '{"log_name": "groundtruth", "query": {"pattern": "D A* A"}}'
-    ```
-
-    ```json
-    {
-      "code": 200,
-      "total": 3,
-      "detected": [
-        {"trace_id": "1", "support": 0.4, "positions": [0, 1]},
-        {"trace_id": "2", "support": 0.4, "positions": [2, 3]},
-        {"trace_id": "4", "support": 0.4, "positions": [0, 6]}
-      ],
-      "time": 0.0
-    }
-    ```
-
-    `positions` are the positions of the first match in each trace (trace 4: `D` at 0, `A` at 6).
-    See [Querying](../usage/querying.md#detection) for the meaning of every field.
-
-=== "Statistics"
-
-    Pair statistics for every pair the pattern implies, read from the count table:
-
-    ```bash
-    curl -X POST http://localhost:8000/querying/statistics \
-      -H 'Content-Type: application/json' \
-      -d '{"log_name": "groundtruth", "query": {"pattern": "D A* A"}}'
-    ```
-
-    ```json
-    {
-      "code": 200,
-      "time": 0.0,
-      "D,A": {"total_duration": 2.64, "total_completions": 4, "min_duration": 0.18,
-              "max_duration": 1.62, "sum_squared_duration": 3.0384},
-      "A,A": {"total_duration": 2.04, "total_completions": 3, "min_duration": 0.42,
-              "max_duration": 1.14, "sum_squared_duration": 1.7064}
-    }
-    ```
-
-    Values are rounded here. See [Querying](../usage/querying.md#statistics) for how pairs and
-    durations are computed.
-
-=== "Exploration"
-
-    Which activity most often continues the prefix `D`?
-
-    ```bash
-    curl -X POST http://localhost:8000/querying/exploration \
-      -H 'Content-Type: application/json' \
-      -d '{"log_name": "groundtruth", "query": {"pattern": "D", "explore_mode": "accurate"}}'
-    ```
-
-    ```json
-    {
-      "code": 200,
-      "explored": [
-        {"next_activity": "A", "support": 0.6},
-        {"next_activity": "D", "support": 0.6},
-        {"next_activity": "B", "support": 0.4},
-        {"next_activity": "C", "support": 0.4},
-        {"next_activity": "E", "support": 0.2}
-      ],
-      "time": 0.0
-    }
-    ```
-
-    `support` is the fraction of traces that match `D <next_activity>`.
-
-!!! note "About the example outputs"
-    The trace ids, positions, counts and supports above were computed with SIESTA's own pattern
-    matcher and pair-extraction code on `groundtruth.csv`. The `time` values (shown as `0.0`) and the
-    order of entries with equal support depend on your run.
-
-## 4. Mine constraints and analyse
+**Run** indexes every batch that is waiting. Its configuration names the log and maps your columns
+to SIESTA's fields:
 
 ```bash
-# Declare constraints with support >= 0.6
-curl -X POST http://localhost:8000/mining/run \
-  -H 'Content-Type: application/json' \
-  -d '{"log_name": "groundtruth", "support_threshold": 0.6}'
-
-# Loops inside traces
-curl -X POST http://localhost:8000/analyser/loop_detection \
-  -H 'Content-Type: application/json' \
-  -d '{"log_name": "groundtruth"}'
-```
-
-See [Mining Declare constraints](../usage/mining.md) and [Process analysis](../usage/analyser.md).
-
-## 5. The same from the command line
-
-Every module except the log manager can also run as a one-off CLI job. Write the configuration to
-files and pass the module name (`indexer`, `executor`, `miner`, `analyser`):
-
-```json title="groundtruth.index.json"
+cat > index.json <<'JSON'
 {
-  "log_name": "groundtruth",
-  "log_path": "groundtruth.csv",
-  "storage_namespace": "siesta",
+  "log_name": "orders",
   "field_mappings": {
-    "csv": {"trace_id": "trace_id", "activity": "activity", "start_timestamp": "timestamp"}
+    "csv": {
+      "trace_id": "order_id",
+      "activity": "event",
+      "start_timestamp": "time",
+      "attributes": ["channel"]
+    }
   }
 }
+JSON
+
+curl -X POST http://localhost:8000/indexing/run \
+  -H "Content-Type: application/json" -d @index.json
 ```
 
-```json title="groundtruth.query.json"
+```json
+{"code": 200, "message": "Indexing: Batch processing completed.", "batches": ["1766072400000000000_orders.csv"], "time": "8.4"}
+```
+
+SIESTA has now built the sequence table, the activity and pair indexes and the count table of
+`orders` (see [Storage and files](../concepts/storage.md)). Every other request reads these tables,
+not the file.
+
+## 3. Query a pattern
+
+Which orders were paid and then shipped **without being packed in between**?
+
+```bash
+curl -X POST http://localhost:8000/querying/detection \
+  -H "Content-Type: application/json" \
+  -d '{"log_name": "orders", "query": {"pattern": "paid !packed shipped"}}'
+```
+
+```json
 {
-  "log_name": "groundtruth",
-  "storage_namespace": "siesta",
-  "method": "detection",
-  "query": {"pattern": "D A* A"}
+  "code": 200,
+  "total": 1,
+  "support": 0.3333333333333333,
+  "detected": [{"trace_id": "o1", "support": 0.3333333333333333, "positions": [1, 2]}],
+  "time": 0.9
 }
 ```
 
+The answer is `o1`, with the positions of the matching events (counted from 0). `support` is the
+fraction of traces that match, here 1 of 3; with `"support_threshold": 0.5` this pattern would
+return no traces. Some more patterns on the same log:
+
+| Pattern | Matches traces where | Here |
+|---|---|---|
+| `placed shipped` | `shipped` comes after `placed`, with anything in between | `o1`, `o3` |
+| `placed paid packed* shipped` | `packed` may occur any number of times, or not at all (`+` one or more) | `o1`, `o3` |
+| `placed (cancelled \|\| shipped)` | either activity follows | `o1`, `o2`, `o3` |
+| `paid !packed shipped` | `packed` does not occur between the two | `o1` |
+| `placed[channel="web"] shipped` | the `placed` event has that attribute value | `o1`, `o3` |
+| `placed[position=$1] shipped[position=$1+2]` | `shipped` is exactly two positions after `placed` | `o1` |
+
+The full syntax is in the [pattern language](../usage/pattern-language.md) reference; statistics
+and exploration queries are described in [Querying](../usage/querying.md).
+
+## 4. Mine constraints
+
 ```bash
-python3 main.py --config config/siesta.config.json indexer  --index_config groundtruth.index.json
-python3 main.py --config config/siesta.config.json executor --query_config groundtruth.query.json
+curl -X POST http://localhost:8000/mining/run \
+  -H "Content-Type: application/json" \
+  -d '{
+    "log_name": "orders",
+    "categories": ["ordered"],
+    "support_threshold": 0.6,
+    "confidence_threshold": 0.9
+  }'
 ```
 
-The query result is written to the log (`Query result: ...`). See [Usage](../usage/index.md) for
-all modules.
+Among the rules it returns is `response(paid, shipped)`: every paid order is later shipped.
+
+```json
+{"code": 200, "time": 21.7, "mined": [
+  {"category": "ordered", "template": "response", "source": "paid", "target": "shipped", "occurrences": "",
+   "support": "0.6666666666666666", "confidence": "1.0", "interest": "1.5"},
+  ...
+]}
+```
+
+See [Mining Declare constraints](../usage/mining.md) for the templates and metrics.
+
+## 5. Analyse and model
+
+```bash
+# The two slowest transitions
+curl -X POST http://localhost:8000/analyser/bottlenecks \
+  -H "Content-Type: application/json" \
+  -d '{"log_name": "orders", "top_k": 2}'
+
+# A process model as an image ("model" returns the BPMN file, "html" an interactive graph)
+curl -X POST http://localhost:8000/analyser/bpmn \
+  -H "Content-Type: application/json" \
+  -d '{"log_name": "orders", "output_format": "png"}' -o orders.png
+```
+
+The bottleneck analysis ranks `packed → shipped` (1.8 days) before `paid → shipped` (22.9 hours).
+All analyses are listed in [Process analysis](../usage/analyser.md).
+
+## 6. Follow and cancel requests
+
+Almost every request runs as a **task**. Its pid is in the `X-Siesta-PID` header, which arrives at
+once; the result follows on the same connection. The task does not need that connection: if it
+breaks, the work continues and the result can be retrieved later.
+
+```bash
+# -i shows the header. Press Ctrl+C before the result arrives
+curl -i -X POST http://localhost:8000/mining/run \
+  -H "Content-Type: application/json" -d '{"log_name": "orders"}'
+
+curl "http://localhost:8000/tasks/list"                     # all tasks: pid, endpoint, parameters, state
+curl "http://localhost:8000/tasks/inspect?pid=<pid>"        # one of them
+curl "http://localhost:8000/tasks/retrieve?pid=<pid>"       # its result; add &wait=true to wait for it
+curl -X POST "http://localhost:8000/tasks/cancel?pid=<pid>"
+```
+
+!!! warning "Check `code`, not the HTTP status"
+    Because the header is sent before the outcome is known, the HTTP status of a task's own
+    response is always 200. To see whether it failed, check `code` in the body or `state` in
+    `/tasks/inspect`. See [Tasks](../usage/tasks.md).
+
+## 7. Add events later
+
+To add events, upload a file that contains **only the new ones** with the same `log_name`, and run
+indexing again. A run indexes every file uploaded since the last one, oldest first, and new events
+of existing traces continue after their stored ones.
+
+!!! note
+    Uploading the same events again stores them twice. To start over, upload with
+    `-F clear_existing=true`, which first deletes everything stored for the log.
+
+## 8. The same from the command line
+
+Each module also runs as a one-off job. The module name comes first, then its configuration file:
+
+```bash
+python main.py indexer  --config config/siesta.config.json --index_config config/index.config.json
+python main.py executor --config config/siesta.config.json --query_config config/query.config.json
+```
+
+The sample files index and query the bundled log `datasets/groundtruth.csv`, which the
+[Usage](../usage/index.md) pages use for their examples. These runs are recorded as tasks too:
+`python main.py tasks --config config/siesta.config.json --list` shows them next to those of the API.

@@ -20,17 +20,29 @@ analyser configuration.
 | `bpmn` | BPMN model (pm4py Inductive Miner on a Spark-computed DFG) | [ProcessModel](#process-models-dfg_model-bpmn-petri_net) |
 | `petri_net` | Petri net (pm4py Inductive Miner on a Spark-computed DFG) | [ProcessModel](#process-models-dfg_model-bpmn-petri_net) |
 
-All schemas share `log_name` (required), `storage_namespace` (default `"siesta"`) and, except the
-comparison methods, `min_timestamp`: an ISO-8601 lower bound on event timestamps
+All schemas share `log_name` (required), `storage_namespace` (default `"siesta"`), `output_path`
+and, except the comparison methods, `min_timestamp`: an ISO-8601 lower bound on event timestamps
 (e.g. `"2024-01-15T10:30:45.123Z"`). The log must already be indexed, otherwise the request fails
-with `Log '<name>' not found in storage`.
-
-Methods with an `output_path` write files under that prefix (default `output/<log_name>`), with a
-timestamp appended.
+with `Log '<name>' does not exist in storage. Run indexing first.`
 
 !!! tip "Interactive schemas"
-    The FastAPI docs at `http://<host>:8000/docs` list every field of every analyser endpoint with
-    an example request.
+    Swagger, at `http://<host>:8000/docs`, lists every field of every analyser endpoint with an
+    example request.
+
+## Responses and files
+
+Every method runs as a [task](tasks.md) and writes its result to `output/results/<pid>/`, where
+it stays as long as the task is kept. `output_path` only names that file (its directory part is
+ignored); by default it is named after the log.
+
+| Method returns | Over the API | On the command line |
+|---|---|---|
+| a table (`directly_follows`, `durations`, `bottlenecks`, `temporal_deviations`, `ngrams`, `rare_rules`, `targeted_rules`) | `{"code": 200, "data": [rows]}`, or the CSV file with `"return_csv": true` | the CSV file |
+| a JSON document (`loop_detection`, `attribute_deviations` with `output_format: "json"`) | the JSON body | a `.json` file |
+| a file (`attribute_deviations` as `csv`/`html`, `dfg_model`, `bpmn`, `petri_net`) | the file itself, with a matching media type | the file |
+
+On the command line, the file is also copied to `<output_path>_<timestamp>.<ext>`, which is never
+deleted. Use `curl -o <file>` to save file responses.
 
 ## `directly_follows`
 
@@ -73,11 +85,19 @@ least twice, non-overlapping, in a group; only maximal patterns are reported). T
   "storage_namespace": "siesta",
   "method": "loop_detection",
   "support_threshold": null,
-  "filter_out": false,
   "top_k": null,
   "trace_based": false,
   "output_path": "output/groundtruth"
 }
+```
+
+```json title="Response (abridged)"
+{"code": 200, "total_groups": 5, "grouping_key": "trace_id",
+ "self_loops": [
+   {"pattern": "B", "support": 0.4, "group_count": 2, "avg_occurrences": 1.0,
+    "avg_events_consumed": 2.0, "avg_time_consumed_sec": 240.0, "avg_time_consumed_human": "4.0m", ...},
+   ...],
+ "non_self_loops": [...], "repeated_patterns": [...]}
 ```
 
 ## `durations`
@@ -107,6 +127,15 @@ computed over the pairs that passed (1). The response includes the computed
 | `order_by` | `"impact_score"` | `impact_score`, `avg_duration_sec` or `median_duration_sec`. |
 | `top_k` | `null` | Keep the first k pairs by `order_by`. |
 | `return_csv` | `false` | Return CSV instead of JSON. |
+
+```json
+{"log_name": "orders", "top_k": 2}
+```
+
+On the [Quickstart](../getting-started/quickstart.md) log this ranks `packed → shipped`
+(`avg_duration_sec` 151200, `avg_duration_human` "1.8d") before `paid → shipped` (82500, "22.9h").
+Each row also has median, minimum and maximum durations, `occurrence_count`, `support`, `zscore`,
+`impact_score`, `flagged`, `bottleneck_cutoff_sec` and `is_bottleneck`.
 
 ## `attribute_deviations`
 
@@ -165,8 +194,7 @@ the other), and the groups are compared.
 {
   "log_name": "example_log",
   "storage_namespace": "siesta",
-  "separating_groups": [["fail_1", "fail_2"]],
-  "output_path": "../output/example_log"
+  "separating_groups": [["fail_1", "fail_2"]]
 }
 ```
 
@@ -179,7 +207,7 @@ materialisation); `bpmn` and `petri_net` feed it to pm4py's Inductive Miner.
 |---|---|---|
 | `end_time` | `null` | End-time attribute; if set, average activity durations annotate the visualisation. |
 | `noise_threshold` | `0.0` | Fraction of infrequent DFG paths pruned before discovery. |
-| `output_format` | `"model"` | `model` (native file: `.xml` for DFG, `.bpmn`, `.pnml`), `png`, or `html`. |
+| `output_format` | `"model"` | `model` (native file: `.xml` for DFG, `.bpmn`, `.pnml`), `png` (process map), or `html` (interactive graph). |
 
 ```bash
 curl -X POST http://localhost:8000/analyser/bpmn \

@@ -2,7 +2,7 @@
 
 Source of the SIESTA documentation site, published at **https://siesta-tool.github.io/**.
 
-SIESTA (Scalable Infrastructure for sEquential paTtern Analysis) lives in
+SIESTA (Scalable Infrastructure for Event-Sequence Tailored Analysis) lives in
 [siesta-tool/siesta](https://github.com/siesta-tool/siesta). This repository only contains the
 documentation, built with [MkDocs Material](https://squidfunk.github.io/mkdocs-material/).
 
@@ -30,15 +30,15 @@ mkdocs.yml                  site configuration and navigation
 docs/
   index.md                  landing page
   getting-started/          installation, quickstart, web UI
-  configuration/            system and indexing configuration
-  usage/                    indexing, pattern language, querying, mining, analyser, manager, API
-  concepts/                 architecture, storage layout, assumptions & limitations
+  configuration/            system configuration, runtime changes, indexing configuration
+  usage/                    indexing, pattern language, querying, mining, analyser, manager, tasks, API
+  concepts/                 architecture, storage and local files, assumptions & limitations
   extending/                adding modules and storage backends, contributing
   research/                 publications and BibTeX
-  assets/                   images, stylesheet, sample log
+  assets/                   images, stylesheet
 diagrams/
-  generate.py               generates the architecture diagrams (draw.io + SVG)
-  siesta-architecture.drawio editable diagram (pages: architecture, workflows)
+  generate.py               generates the all-in-one and workflow diagrams (draw.io + SVG)
+  siesta-architecture.drawio editable diagram (pages: all-in-one image, workflows)
 ```
 
 Pages document the `main` branch of siesta-tool/siesta. When the code changes (new endpoints,
@@ -48,6 +48,9 @@ configuration keys, defaults), update the corresponding page and, if needed, the
 python3 diagrams/generate.py /tmp/diagrams
 cp /tmp/diagrams/*.svg docs/assets/images/ && cp /tmp/diagrams/*.drawio diagrams/
 ```
+
+The overview diagram, `docs/assets/images/siesta-architecture.svg`, is a copy of
+`siesta-architecture.svg` from the root of siesta-tool/siesta; copy it again when it changes there.
 
 ## License
 

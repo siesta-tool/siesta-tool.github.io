@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 690" width="100%" role="img" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 782" width="100%" role="img" font-family="Helvetica, Arial, sans-serif">
 <title>Workflows</title>
 <defs>
 <marker id="a666666" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
 <marker id="ad79b00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d79b00"/></marker>
 </defs>
-<rect width="1660" height="690" fill="#ffffff"/>
+<rect width="1660" height="782" fill="#ffffff"/>
 <text x="20" y="32.3" font-size="22" fill="#222222" text-anchor="start" font-weight="bold">Typical SIESTA workflows</text>
-<text x="20" y="56.7" font-size="13" fill="#555555" text-anchor="start">Every request goes client → Siesta API. The API runs a Spark job; indices and mined constraints are Delta/parquet tables in MinIO, so later requests reuse them without re-reading the raw log.</text>
+<text x="20" y="56.7" font-size="13" fill="#555555" text-anchor="start">Each request runs as a task: the X-Siesta-PID header arrives at once, the result follows (or later via /tasks/retrieve). Indexes and constraints are tables in MinIO, reused by later requests.</text>
 <text x="325.0" y="91.7" font-size="13" fill="#555555" text-anchor="middle" font-weight="bold">Request (HTTP)</text>
 <text x="620.0" y="91.7" font-size="13" fill="#555555" text-anchor="middle" font-weight="bold">Reads</text>
 <text x="915.0" y="91.7" font-size="13" fill="#555555" text-anchor="middle" font-weight="bold">Spark job</text>
@@ -15,16 +15,17 @@
 <rect x="20" y="108" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
 <text x="95.0" y="149.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Index a log</text>
 <rect x="190" y="108" width="270" height="76" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
-<text x="325.0" y="142.0" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/indexing/run</text>
-<text x="325.0" y="156.3" font-size="11" fill="#222222" text-anchor="middle">log_file (CSV / XES) + index_config</text>
+<text x="325.0" y="134.8" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/indexing/upload, then /run</text>
+<text x="325.0" y="149.1" font-size="11" fill="#222222" text-anchor="middle">log_file (CSV / XES / JSON), then</text>
+<text x="325.0" y="163.4" font-size="11" fill="#222222" text-anchor="middle">field_mappings → trace_id, activity, time</text>
 <rect x="485" y="108" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
-<text x="620.0" y="142.0" font-size="11" fill="#222222" text-anchor="middle">the uploaded file</text>
-<text x="620.0" y="156.3" font-size="11" fill="#222222" text-anchor="middle">field_mappings → trace_id, activity, timestamp</text>
+<text x="620.0" y="142.0" font-size="11" fill="#222222" text-anchor="middle">the uploaded batches, oldest first</text>
+<text x="620.0" y="156.3" font-size="11" fill="#222222" text-anchor="middle">(or a Kafka topic)</text>
 <path d="M460,146 L485,146" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
 <rect x="780" y="108" width="270" height="76" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
 <text x="915.0" y="134.8" font-size="11" fill="#222222" text-anchor="middle">parse events, assign positions,</text>
 <text x="915.0" y="149.1" font-size="11" fill="#222222" text-anchor="middle">build activity, pair and count indices</text>
-<text x="915.0" y="163.4" font-size="11" fill="#222222" text-anchor="middle">(re-runs add only the new events)</text>
+<text x="915.0" y="163.4" font-size="11" fill="#222222" text-anchor="middle">(each file all or nothing)</text>
 <path d="M755,146 L780,146" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
 <rect x="1075" y="108" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
 <text x="1210.0" y="134.8" font-size="11" fill="#222222" text-anchor="middle">sequence_table · activity_index · pairs_index</text>
@@ -32,7 +33,7 @@
 <text x="1210.0" y="163.4" font-size="11" fill="#222222" text-anchor="middle">trace_metadata_table · last_checked_table</text>
 <path d="M1050,146 L1075,146" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
 <rect x="1370" y="108" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
-<text x="1505.0" y="149.1" font-size="11" fill="#222222" text-anchor="middle">JSON: status + run time</text>
+<text x="1505.0" y="149.1" font-size="11" fill="#222222" text-anchor="middle">JSON: indexed batches + run time</text>
 <path d="M1345,146 L1370,146" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
 <rect x="20" y="200" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
 <text x="95.0" y="241.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Pattern query</text>
@@ -52,7 +53,8 @@
 <text x="1210.0" y="241.1" font-size="11" fill="#999999" text-anchor="middle">–</text>
 <path d="M1050,238 L1075,238" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
 <rect x="1370" y="200" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
-<text x="1505.0" y="241.1" font-size="11" fill="#222222" text-anchor="middle">JSON: matching traces and positions</text>
+<text x="1505.0" y="234.0" font-size="11" fill="#222222" text-anchor="middle">JSON: support, matching traces</text>
+<text x="1505.0" y="248.3" font-size="11" fill="#222222" text-anchor="middle">and positions</text>
 <path d="M1345,238 L1370,238" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
 <rect x="20" y="292" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
 <text x="95.0" y="333.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Process analysis</text>
@@ -71,7 +73,8 @@
 <text x="1210.0" y="333.1" font-size="11" fill="#999999" text-anchor="middle">–</text>
 <path d="M1050,330 L1075,330" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
 <rect x="1370" y="292" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
-<text x="1505.0" y="333.1" font-size="11" fill="#222222" text-anchor="middle">JSON (or CSV / HTML)</text>
+<text x="1505.0" y="326.0" font-size="11" fill="#222222" text-anchor="middle">JSON, or a CSV / HTML file</text>
+<text x="1505.0" y="340.3" font-size="11" fill="#222222" text-anchor="middle">kept in output/results/&lt;pid&gt;/</text>
 <path d="M1345,330 L1370,330" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
 <rect x="20" y="384" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
 <text x="95.0" y="425.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Constraint mining</text>
@@ -80,7 +83,7 @@
 <text x="325.0" y="425.1" font-size="11" fill="#222222" text-anchor="middle">categories · support / confidence /</text>
 <text x="325.0" y="439.4" font-size="11" fill="#222222" text-anchor="middle">interest thresholds</text>
 <rect x="485" y="384" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
-<text x="620.0" y="418.0" font-size="11" fill="#222222" text-anchor="middle">sequence_table (events added since</text>
+<text x="620.0" y="418.0" font-size="11" fill="#222222" text-anchor="middle">sequence_table (traces changed since</text>
 <text x="620.0" y="432.3" font-size="11" fill="#222222" text-anchor="middle">the last run) · activity_index</text>
 <path d="M460,422 L485,422" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
 <rect x="780" y="384" width="270" height="76" rx="6" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.2"/>
@@ -93,7 +96,8 @@
 <text x="1210.0" y="432.3" font-size="11" fill="#222222" text-anchor="middle">+ metadata (last mined timestamp)</text>
 <path d="M1050,422 L1075,422" fill="none" stroke="#d79b00" stroke-width="3" stroke-linejoin="round" marker-end="url(#ad79b00)"/>
 <rect x="1370" y="384" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
-<text x="1505.0" y="425.1" font-size="11" fill="#222222" text-anchor="middle">JSON rows (streamed); CSV in output/</text>
+<text x="1505.0" y="418.0" font-size="11" fill="#222222" text-anchor="middle">JSON rows (streamed)</text>
+<text x="1505.0" y="432.3" font-size="11" fill="#222222" text-anchor="middle">CSV in output/results/&lt;pid&gt;/</text>
 <path d="M1345,422 L1370,422" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
 <rect x="20" y="476" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
 <text x="95.0" y="517.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Compare &amp; model</text>
@@ -136,5 +140,24 @@
 <rect x="1370" y="568" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
 <text x="1505.0" y="609.1" font-size="11" fill="#222222" text-anchor="middle">JSON</text>
 <path d="M1345,606 L1370,606" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
-<text x="20" y="675.1" font-size="11" fill="#555555" text-anchor="start">Arrows into and out of the Spark job are table reads and writes (s3a://, Delta Lake). Try every endpoint interactively from Swagger at http://&lt;host&gt;:8000/docs.</text>
+<rect x="20" y="660" width="150" height="76" rx="6" fill="#6c8ebf" stroke="none" stroke-width="1.2"/>
+<text x="95.0" y="701.7" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Follow tasks</text>
+<rect x="190" y="660" width="270" height="76" rx="6" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="325.0" y="694.0" font-size="11" fill="#222222" text-anchor="middle" font-weight="bold">/tasks/</text>
+<text x="325.0" y="708.3" font-size="11" fill="#222222" text-anchor="middle">list · inspect · retrieve · cancel</text>
+<rect x="485" y="660" width="270" height="76" rx="6" fill="#f8cecc" stroke="#b85450" stroke-width="1.2"/>
+<text x="620.0" y="694.0" font-size="11" fill="#222222" text-anchor="middle">output/tasks/ (task records</text>
+<text x="620.0" y="708.3" font-size="11" fill="#222222" text-anchor="middle">and stored responses)</text>
+<path d="M460,698 L485,698" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="780" y="660" width="270" height="76" rx="6" fill="none" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="915.0" y="701.1" font-size="11" fill="#999999" text-anchor="middle">–</text>
+<path d="M755,698 L780,698" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="1075" y="660" width="270" height="76" rx="6" fill="none" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1210.0" y="701.1" font-size="11" fill="#999999" text-anchor="middle">–</text>
+<path d="M1050,698 L1075,698" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<rect x="1370" y="660" width="270" height="76" rx="6" fill="#f5f5f5" stroke="#666666" stroke-width="1.2"/>
+<text x="1505.0" y="694.0" font-size="11" fill="#222222" text-anchor="middle">JSON record, or the task&#x27;s</text>
+<text x="1505.0" y="708.3" font-size="11" fill="#222222" text-anchor="middle">stored response</text>
+<path d="M1345,698 L1370,698" fill="none" stroke="#666666" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#a666666)"/>
+<text x="20" y="767.1" font-size="11" fill="#555555" text-anchor="start">Arrows into and out of the Spark job are table reads and writes (s3a://, Delta Lake). Try every endpoint interactively from Swagger at http://&lt;host&gt;:8000/docs.</text>
 </svg>

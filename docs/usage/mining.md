@@ -1,10 +1,11 @@
 # Mining Declare constraints
 
 The mining module (`Mining`, CLI name `miner`) discovers
-[Declare](https://doi.org/10.1007/978-3-031-08848-3_4)-style declarative constraints from an
-indexed log. Mining is **incremental**: each run processes the events added since the previous
-run and combines them with the per-trace results kept in storage under `declare_constraints/`.
-The approach is described in the [BPM 2024 and Process Science 2025 papers](../research/publications.md).
+[Declare](https://doi.org/10.1007/978-3-031-08848-3_4)-style declarative constraints, the rules
+that traces follow ("every *paid* is followed by *shipped*"), from an indexed log. Mining is
+**incremental**: each run mines only the traces that changed since the previous run and combines
+them with the per-trace results kept in storage under `declare_constraints/`. The approach is
+described in the [BPM 2024 and Process Science 2025 papers](../research/publications.md).
 
 ## Templates
 
@@ -23,31 +24,31 @@ The approach is described in the [BPM 2024 and Process Science 2025 papers](../r
 | `log_name` | `"example_log"` | Indexed log. **Required.** |
 | `storage_namespace` | `"siesta"` | Its namespace. |
 | `categories` | `["*"]` | Categories to mine: any of `positional`, `existential`, `ordered`, `unordered`, `negation`, or `*` for all. |
-| `support_threshold` | `0.0` | Keep constraints whose support (fraction of traces satisfying them) is at least this. |
+| `support_threshold` | `0.0` | Keep constraints whose support is at least this (0 to 1). |
 | `confidence_threshold` | `0.0` | Keep constraints whose confidence is at least this (constraints without a confidence pass). |
 | `interest_threshold` | `0.0` | Keep constraints whose interest is at least this (constraints without an interest pass). |
 | `include_trace_lists` | `false` | Add a `trace_ids` column (pipe-separated) listing the satisfying traces. |
-| `force_recompute` | `false` | Re-mine all traces, ignoring the previous mining state. |
+| `force_recompute` | `false` | Mine all traces again, ignoring the previous mining state. |
 | `branching_type` | `"none"` | `none`, `target` (branch over targets sharing a source) or `source` (branch over sources sharing a target). |
 | `branching_policy` | `"or"` | How the trace sets of merged constraints are combined: `and`, `or`, `xor`. |
 | `branching_bound` | `0` | Maximum number of activities in a branched set; `0` = stop when support would drop below the threshold. |
 | `branching_approach` | `"auto"` | Greedy merge direction: `bottomup`, `topdown`, or `auto` (top-down for OR, bottom-up for AND/XOR). |
-| `output_path` | `"output/example_log"` | Prefix of the result CSV. If left at the default, `output/<log_name>` is used. A timestamp and `.csv` are appended. |
+| `output_path` | log name | Base name of the result CSV (see [Output files](index.md#output-files)). |
 
-`grouping` and `window_size` appear in some examples but are not used by the current miner.
+The branching options are case-insensitive. `grouping` and `window_size` are accepted but not used
+by the current miner.
 
 ## Metrics
 
 For each constraint SIESTA reports:
 
-- **support** — satisfying traces / all traces;
-- **confidence** — for ordered constraints `#traces(a,b) / #traces(a)`; for unordered ones the
-  geometric mean of both directed confidences, `#traces(a,b) / sqrt(#traces(a) · #traces(b))`;
-  for negations the same formulas applied to the negated events; empty for positional and
-  existential constraints;
-- **interest** — support divided by the support expected under independence
-  (`P(a) · P(b)`, or `1 − P(a) · P(b)` for negations); empty for positional and existential
-  constraints.
+- **support**: satisfying traces / all traces;
+- **confidence**: for ordered, positional and existential constraints `#traces(satisfying) /
+  #traces(source)`, i.e. among the traces that contain the (source) activity; for unordered ones
+  the geometric mean of both directed confidences, `#traces(a,b) / sqrt(#traces(a) · #traces(b))`;
+  for negations the same formulas applied to the negated events;
+- **interest**: support divided by the support expected under independence (`P(a) · P(b)`, or
+  `1 − P(a) · P(b)` for negations); empty for positional and existential constraints.
 
 Branched constraints report support only.
 
@@ -69,20 +70,23 @@ constraint. The technique is described in the BPM 2025 Forum paper on
     ```bash
     curl -X POST http://localhost:8000/mining/run \
       -H 'Content-Type: application/json' \
-      -d '{"log_name": "groundtruth", "categories": ["ordered", "existential"],
-           "support_threshold": 0.6, "include_trace_lists": true}'
+      -d '{"log_name": "orders", "categories": ["ordered"],
+           "support_threshold": 0.6, "confidence_threshold": 0.9}'
     ```
 
-    The response is streamed as JSON:
+    The response is streamed as JSON while the result CSV is read:
 
     ```json
-    {"code": 200, "time": 14.2, "mined": [
-      {"category": "...", "template": "...", "source": "...", "target": "...",
-       "occurrences": "...", "support": "...", "confidence": "...", "interest": "...",
-       "trace_ids": "..."},
+    {"code": 200, "time": 21.7, "mined": [
+      {"category": "ordered", "template": "response", "source": "paid", "target": "shipped",
+       "occurrences": "", "support": "0.6666666666666666", "confidence": "1.0", "interest": "1.5"},
+      {"category": "ordered", "template": "precedence", "source": "paid", "target": "shipped",
+       "occurrences": "", "support": "0.6666666666666666", "confidence": "1.0", "interest": "1.5"},
       ...
     ]}
     ```
+
+    The CSV stays in `output/results/<pid>/<log_name>.csv` with the [task](tasks.md).
 
 === "CLI"
 
@@ -90,17 +94,17 @@ constraint. The technique is described in the BPM 2025 Forum paper on
     {
       "log_name": "groundtruth",
       "storage_namespace": "siesta",
-      "categories": ["*"],
-      "support_threshold": 0.6,
-      "force_recompute": true
+      "force_recompute": true,
+      "output_path": "output/groundtruth_constraints"
     }
     ```
 
     ```bash
-    python3 main.py --config config/siesta.config.json miner --mining_config config/mining.config.json
+    python main.py miner --config config/siesta.config.json --mining_config config/mining.config.json
     ```
 
-Both write the same rows to `output/<log_name>_<timestamp>.csv` on the machine running the driver.
+    The result CSV is kept with the run's task and, with `output_path`, also copied to
+    `<output_path>_<timestamp>.csv`.
 
 ## Output columns
 
@@ -118,9 +122,11 @@ All values are returned as strings.
 
 ## Incremental behaviour
 
-The metadata table stores `last_mined_timestamp`, the largest event timestamp seen by the previous
-run. A new run reads only the events with a later `start_timestamp`, updates the constraints of the
-traces they belong to, combines them with the stored per-trace constraints, and overwrites
-`declare_constraints/`. Use
-`force_recompute: true` to rebuild everything (for example after changing the indexed data with
-`clear_existing`).
+The metadata table stores `last_mined_timestamp`, the latest event timestamp of the traces mined by
+the previous run. A new run finds the traces that received events after it, mines **all events** of
+those traces again (the constraints of a trace depend on all of its events), keeps the stored
+constraints of the other traces, and rewrites `declare_constraints/`.
+
+Runs on the same log wait for each other. While a run updates the stored constraints, the watermark
+is cleared, so a run that fails, is [cancelled](tasks.md#cancelling) or is killed makes the next run
+mine every trace again. Use `force_recompute: true` to rebuild everything on purpose.

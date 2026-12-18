@@ -1,88 +1,143 @@
 # System configuration
 
-The system configuration is a JSON object loaded once at start-up:
+The system configuration says where storage and Spark are, how they are sized, how many tasks run
+at once and where local files go. It is defined, with every default, in
+[`siesta/core/config.py`](https://github.com/siesta-tool/siesta/blob/main/siesta/core/config.py)
+(`SystemConfig`), the only place where the defaults live.
+
+## Layers
+
+The effective configuration is built from four layers. Each overrides the ones before it:
+
+1. the **defaults** in `siesta/core/config.py`;
+2. **environment variables**, for the settings that have one (e.g. `SPARK_DRIVER_MEMORY`);
+3. the **file** given with `--config`, which SIESTA never writes to;
+4. the **changes made while SIESTA runs**, kept in `output/system/overrides.json`
+   (see [Changing settings at runtime](runtime.md)).
 
 ```bash
-python3 main.py --config config/siesta.config.json            # API mode
-python3 main.py --config config/siesta.config.json <module> ...  # CLI mode
+python main.py --config config/siesta.config.json                   # API
+python main.py <module> --config config/siesta.config.json ...      # command line
 ```
 
-It is merged on top of the defaults defined in `siesta/core/config.py` (`SystemConfig`); unknown keys
-are kept, so modules can read extra settings. If the file does not exist, SIESTA logs a warning and
-runs with the defaults.
+If the file does not exist, SIESTA logs a warning and runs with the other layers. Keys that are not
+declared in `SystemConfig` are kept, so older files remain valid. `GET /system/schema` shows, for
+every setting, its value, default and the layer it comes from.
 
-## Keys
+```json title="Example"
+{
+  "s3_endpoint": "http://localhost:9000",
+  "s3_access_key": "minioadmin",
+  "s3_secret_key": "minioadmin",
+  "spark_master": "local[*]",
+  "spark_driver_memory": "8g",
+  "api": { "host": "0.0.0.0", "port": 8000 },
+  "output_dir": "output",
+  "task_history": 200,
+  "max_concurrent_tasks": 16,
+  "module_defaults": { "miner": { "support_threshold": 0.1 } }
+}
+```
 
-| Key | Default | Description |
-|---|---|---|
-| `storage_type` | `"s3"` | Storage backend key, looked up in `StorageManagerFactory` (see [Adding a storage backend](../extending/storage.md)). |
-| `api` | `{"host": "0.0.0.0", "port": 8000}` | Host and port of the FastAPI server. |
-| `s3_access_key` | `"minioadmin"` | S3/MinIO access key. |
-| `s3_secret_key` | `"minioadmin"` | S3/MinIO secret key. |
-| `s3_endpoint` | `"http://localhost:9000"` | S3/MinIO endpoint URL. |
-| `s3_region` | `"us-east-1"` | S3 region. |
-| `empty_namespace` | `false` | Declared in `SystemConfig` ("clear the storage namespace on start-up") but not read by any module in the current release. |
-| `enable_streaming` | `true` | Declared in `SystemConfig` but not read by any module; streaming is switched on per task with the indexing key `enable_streaming`. |
-| `enable_timing` | `true` | Log the execution time of timed operations. |
-| `spark_master` | `"spark://localhost:7077"` | Spark master URL. |
-| `spark_app_name` | `"SiestaFramework"` | Spark application name. |
-| `kafka_bootstrap_servers` | `"localhost:9092"` | Kafka bootstrap servers. |
-| `raw_events_dir` | `"raw_events"` | Folder under `<namespace>/<log_name>/` where the Kafka collector writes raw events. The S3 manager reads this key from the **indexing** task configuration, so set it there to change it. |
-| `checkpoint_dir` | `"checkpoints"` | Folder for the Kafka collector's Spark streaming checkpoints. |
+## Settings
 
-### Spark sizing keys
+The **Apply** column says what a change needs while SIESTA runs: `live` takes effect at once,
+`storage` recreates the storage manager, `spark` restarts Spark (and then the storage manager), and
+`process` needs SIESTA to be restarted. See [Changing settings at runtime](runtime.md#what-a-change-needs).
 
-These keys are optional. `siesta/core/sparkManager.py` resolves each setting in the order
-**configuration key → environment variable → built-in default**:
+### Storage
 
-| Key | Environment variable | Built-in default |
-|---|---|---|
-| `spark_master` | `SPARK_MASTER` | `spark://spark-master:7077` (used only if the key is absent) |
-| `spark_driver_memory` | `SPARK_DRIVER_MEMORY` | `8g` |
-| `spark_executor_memory` | `SPARK_EXECUTOR_MEMORY` | `8g` |
-| `spark_executor_cores` | `SPARK_EXECUTOR_CORES` | Spark default |
-| `spark_cores_max` | `SPARK_CORES_MAX` | Spark default |
-| `spark_executor_memory_overhead` | `SPARK_EXECUTOR_MEMORY_OVERHEAD` | Spark default |
-| `spark_shuffle_partitions` | `SPARK_SHUFFLE_PARTITIONS` | Spark default |
-| `spark_driver_host` | `SPARK_DRIVER_HOST` | unset |
-| – | `SPARK_DRIVER_PORT`, `SPARK_BLOCKMANAGER_PORT` | random |
+| Key | Default | Apply | Description |
+|---|---|---|---|
+| `storage_type` | `"s3"` | storage | Storage backend, looked up in `StorageManagerFactory` (see [Adding a storage backend](../extending/storage.md)). |
+| `s3_endpoint` | `"http://localhost:9000"` | spark | S3/MinIO endpoint URL. |
+| `s3_access_key` | `"minioadmin"` | spark | S3/MinIO access key. Secret: masked when read. |
+| `s3_secret_key` | `"minioadmin"` | spark | S3/MinIO secret key. Secret: masked when read. |
+| `s3_region` | `"us-east-1"` | storage | S3 region. |
 
-Because the configuration key wins, an environment variable has no effect when the same setting is
-present in the JSON file.
+### Spark
+
+| Key | Environment variable | Default | Description |
+|---|---|---|---|
+| `spark_master` | `SPARK_MASTER` | `"local[*]"` | Where Spark runs, see [below](#running-spark-on-a-cluster). |
+| `spark_app_name` | – | `"SiestaFramework"` | Spark application name. |
+| `spark_driver_memory` | `SPARK_DRIVER_MEMORY` | `"8g"` | Memory of the Spark driver, i.e. of the SIESTA process. In local mode all Spark work runs here. |
+| `spark_executor_memory` | `SPARK_EXECUTOR_MEMORY` | `"8g"` | Memory of each executor. |
+| `spark_executor_cores` | `SPARK_EXECUTOR_CORES` | Spark default | Cores per executor (cluster only). |
+| `spark_cores_max` | `SPARK_CORES_MAX` | Spark default | Total cores of the application (cluster only). |
+| `spark_executor_memory_overhead` | `SPARK_EXECUTOR_MEMORY_OVERHEAD` | Spark default | Off-heap memory per executor. |
+| `spark_shuffle_partitions` | `SPARK_SHUFFLE_PARTITIONS` | Spark default | Shuffle partitions, also used as the default parallelism. |
+| `spark_driver_host` | `SPARK_DRIVER_HOST` | unset | Address executors use to reach the driver. |
+| `spark_driver_port` / `spark_blockmanager_port` | `SPARK_DRIVER_PORT` / `SPARK_BLOCKMANAGER_PORT` | random | Fixed driver ports, so they can be published. |
+
+All Spark settings apply at the `spark` level.
+
+### Streaming
+
+| Key | Default | Apply | Description |
+|---|---|---|---|
+| `kafka_bootstrap_servers` | `"localhost:9092"` | live | Kafka bootstrap servers; a change applies to streams started afterwards. |
+| `raw_events_dir` | `"raw_events"` | live | Folder, inside a log, where the streaming collector stores raw events. |
+| `checkpoint_dir` | `"checkpoints"` | live | Folder, inside a log, where streaming queries keep their checkpoints. |
+
+### Files and tasks
+
+| Key | Default | Apply | Description |
+|---|---|---|---|
+| `output_dir` | `"output"` | process | Local folder for result files, task records and the overrides file (see [Local files](../concepts/storage.md#local-files)). |
+| `task_dir` | `<output_dir>/tasks` | process | Local folder for task records. |
+| `task_history` | `200` | live | Finished tasks kept, together with their result files; older ones are deleted. |
+| `max_concurrent_tasks` | `16` | live | API tasks that run at once; further tasks wait in the queue. |
+| `enable_timing` | `true` | live | Log the execution time of instrumented steps. |
+
+### Service
+
+| Key | Default | Apply | Description |
+|---|---|---|---|
+| `api` | `{"host": "0.0.0.0", "port": 8000}` | process | Host and port of the REST API. |
+| `module_defaults` | `{}` | live | Default request values per module, see [Module defaults](#module-defaults). |
+| `admin_token` | unset | live | If set, runtime changes need it in the `X-Siesta-Admin-Token` header. Environment variable `SIESTA_ADMIN_TOKEN`. Secret. |
+| `overrides_path` | `<output_dir>/system/overrides.json` | process | File where runtime changes are kept. Environment variable `SIESTA_OVERRIDES`. Cannot be changed at runtime. |
+| `locked_keys` | `[]` | process | Settings that cannot be changed at runtime. Cannot itself be changed at runtime. |
+
+## Module defaults
+
+`module_defaults` changes the defaults of a module's requests, keyed by the module's command-line
+name (`indexer`, `executor`, `miner`, `analyser`), or `"*"` for every module:
+
+```json
+{
+  "module_defaults": {
+    "*":     { "storage_namespace": "production" },
+    "miner": { "support_threshold": 0.1, "categories": ["ordered", "negation"] }
+  }
+}
+```
+
+A request still overrides these with the keys it sets. Entries that are not keys of a module's
+request are ignored for that module.
 
 ## Example files
 
 The repository provides two system configurations in `config/`:
 
-=== "siesta.config.json (local)"
-
-    ```json
-    {
-      "App Name": "Siesta Framework",
-      "storage_type": "s3",
-      "s3_access_key": "minioadmin",
-      "s3_secret_key": "minioadmin",
-      "s3_endpoint": "http://localhost:9000",
-      "s3_region": "us-east-1",
-      "spark_master": "spark://localhost:7077",
-      "spark_app_name": "SiestaFramework",
-      "spark_driver_memory": "8g",
-      "spark_executor_memory": "4g",
-      "kafka_bootstrap_servers": "localhost:9092",
-      "raw_events_dir": "raw_events",
-      "checkpoint_dir": "checkpoints",
-      "api": {"host": "0.0.0.0", "port": 8000},
-      "enable_timing": true
-    }
-    ```
-
-=== "siesta.docker.config.json (compose)"
-
-    Same keys, with the compose service names as host names:
-    `"s3_endpoint": "http://minio:9000"`, `"spark_master": "spark://spark-master:7077"`,
-    `"kafka_bootstrap_servers": "kafka:9092"`, and `"spark_driver_memory": "12g"`,
-    `"spark_executor_memory": "10g"`.
+| File | Used for |
+|---|---|
+| [`config/siesta.config.json`](https://github.com/siesta-tool/siesta/blob/main/config/siesta.config.json) | Running SIESTA directly on your machine: `localhost` endpoints, `local[*]`, 8g driver. |
+| [`config/siesta.docker.config.json`](https://github.com/siesta-tool/siesta/blob/main/config/siesta.docker.config.json) | Docker Compose, the default there: compose host names (`http://minio:9000`, `kafka:9093`), `local[*]`, 12g driver. |
 
 In the [all-in-one image](../getting-started/installation.md#option-a-all-in-one-docker-image) the
-system configuration is generated from environment variables at start-up; use
-`SIESTA_CONFIG_OVERRIDE` to merge extra keys into it.
+system configuration is generated from environment variables at startup; use
+`SIESTA_CONFIG_OVERRIDE` to merge further keys into it.
+
+## Running Spark on a cluster
+
+`spark_master` decides where Spark runs:
+
+- `local[*]` (default) or `local[N]`: inside the SIESTA process, on all or N cores. Executor
+  settings do not apply.
+- `spark://host:7077`: on a standalone cluster. Docker Compose already starts one at
+  `spark://spark-master:7077`. SIESTA ships its own code to the executors when Spark starts;
+  the executors must run the same Python version as the driver.
+
+For several machines, see [Docker Swarm](../getting-started/installation.md#option-c-several-machines-docker-swarm).

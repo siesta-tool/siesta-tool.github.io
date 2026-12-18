@@ -1,22 +1,25 @@
 # Extending SIESTA
 
-SIESTA is built around two extension points, both defined in `siesta/core/interfaces.py`:
+SIESTA is built around two extension points, both defined in
+[`siesta/core/interfaces.py`](https://github.com/siesta-tool/siesta/blob/main/siesta/core/interfaces.py):
 
 | Extension point | Base class | Discovered by | Guide |
 |---|---|---|---|
-| Functional module (new analysis, new API endpoints, new CLI job) | `SiestaModule` | Automatic import of `siesta.modules.*.main` | [Adding a module](modules.md) |
-| Storage backend (where indices live) | `StorageManager` | `StorageManagerFactory` registry, selected by `storage_type` | [Adding a storage backend](storage.md) |
+| Functional module (new endpoints, new command-line job) | `SiestaModule` | Automatic import of `siesta.modules.*.main` | [Adding a module](modules.md) |
+| Storage backend (where the tables live) | `StorageManager` | `StorageManagerFactory` registry, selected by `storage_type` | [Adding a storage backend](storage.md) |
 
-Modules never talk to storage or Spark directly through their own connections: they use the global
-accessors
+Modules never open their own connections to storage or Spark, and never write local files
+directly. They use the shared services that `SiestaModule` provides:
 
-```python
-from siesta.core.storageFactory import get_storage_manager   # the active StorageManager
-from siesta.core.sparkManager import get_spark_session        # the shared SparkSession
-from siesta.core.config import get_system_config              # the merged system configuration
-from siesta.core.logger import timed                          # optional timing wrapper
-```
+| Property / helper | Gives |
+|---|---|
+| `self.storage` | The current `StorageManager`. |
+| `self.files` | The file manager, for every local file (results, temporary files). |
+| `self.system_config` | The current system configuration (read-only). |
+| `get_spark_session()` (`siesta.core.sparkManager`) | The shared Spark session. |
+| `timed(func, "Prefix: ", ...)` (`siesta.core.logger`) | Logs a step's duration when `enable_timing` is on. |
 
-so a module written against the `StorageManager` interface works with any backend.
+The services are resolved on every access, because the system manager may replace them when the
+configuration changes at runtime. A module written against `StorageManager` works with any backend.
 
 See also [Contributing](contributing.md) for the development workflow and tests.

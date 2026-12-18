@@ -3,6 +3,10 @@
 If you use SIESTA in your research, please cite the system paper and, where relevant, the paper
 describing the functionality you use (see [Publications](publications.md)).
 
+!!! note "About the name"
+    SIESTA now stands for *Scalable Infrastructure for Event-Sequence Tailored Analysis*. Earlier
+    papers expand the acronym differently; cite them with their original titles, as below.
+
 ## The system
 
 ```bibtex

@@ -1,6 +1,6 @@
 site_name: SIESTA Documentation
 site_description: >-
-  SIESTA - a Scalable Infrastructure for sEquential paTtern Analysis.
+  SIESTA - Scalable Infrastructure for Event-Sequence Tailored Analysis.
   Spark-based indexing, pattern querying, declarative constraint mining and
   process analysis over large and evolving event logs.
 site_url: https://siesta-tool.github.io/
@@ -39,6 +39,7 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
+    - content.tooltips
     - content.code.annotate
     - content.tabs.link
     - content.action.edit
@@ -102,6 +103,7 @@ nav:
   - Configuration:
       - configuration/index.md
       - System configuration: configuration/system.md
+      - Changing settings at runtime: configuration/runtime.md
       - Indexing configuration: configuration/indexing.md
   - Usage:
       - usage/index.md
@@ -111,11 +113,12 @@ nav:
       - Mining Declare constraints: usage/mining.md
       - Process analysis: usage/analyser.md
       - Log management: usage/manager.md
+      - Tasks: usage/tasks.md
       - API reference: usage/api.md
   - Concepts:
       - concepts/index.md
       - Architecture: concepts/architecture.md
-      - Storage layout: concepts/storage.md
+      - Storage and files: concepts/storage.md
       - Assumptions & limitations: concepts/assumptions.md
   - Extending:
       - extending/index.md

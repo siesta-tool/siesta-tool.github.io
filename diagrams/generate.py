@@ -4,8 +4,9 @@ an editable .drawio file and two standalone SVGs from one layout model.
 
 Content follows the main branch of siesta-tool/siesta (routes from each module's
 register_routes(), ports/start-up from siesta/dockerbase/AllInOne/render_config.py).
+The overview diagram (siesta-architecture.svg) is maintained in the siesta repository.
 
-usage: diagram.py <out_dir>
+usage: generate.py <out_dir>
 """
 import html
 import sys
@@ -258,7 +259,7 @@ def architecture() -> Page:
           fill="#fafafa", stroke="#666666", align="left", valign="top", r=6, pad=10)
 
     # outside actors
-    p.box(30, 150, 170, 62, [("Event logs", B), "CSV · XES"], fill=GREY[0], stroke=GREY[1], kind="doc")
+    p.box(30, 150, 170, 62, [("Event logs", B), "CSV · XES · JSON"], fill=GREY[0], stroke=GREY[1], kind="doc")
     p.box(100, 262, 30, 60, ["Users & apps", ("browser · curl · Web UI", dict(size=11))],
           stroke="#333333", kind="actor")
     p.box(25, 560, 200, 62, [("Optional clients", B), ("Spark/MinIO web UIs · S3 tools", dict(size=11))],
@@ -271,11 +272,11 @@ def architecture() -> Page:
     p.text(25, 626, 200, 20, [("published via other SIESTA_*_PORT variables", dict(size=10, color="#666666"))], align="center")
 
     # API
-    p.box(350, 150, 450, 455, [("Siesta API – FastAPI / uvicorn on :8000", dict(bold=True, size=15)),
-                               ("also the Spark driver (SPARK_DRIVER_MEMORY), app UI :4040", dict(size=11))],
+    p.box(350, 150, 450, 505, [("Siesta API – FastAPI / uvicorn on :8000", dict(bold=True, size=15)),
+                               ("one process: tasks · Spark driver (SPARK_DRIVER_MEMORY) · app UI :4040", dict(size=11))],
           fill=BLUE[0], stroke=BLUE[1], valign="top")
     rows = [
-        ("/indexing/run", "build indices from CSV / XES (or start Kafka streaming)"),
+        ("/indexing/upload · run · batches · delete_batch", "store files as batches and index them, or stream Kafka"),
         ("/querying/statistics · detection · exploration", "pattern queries over the indices"),
         ("/mining/run", "incremental Declare constraint discovery"),
         ("/analyser/directly_follows · loop_detection · durations", "process analysis"),
@@ -283,64 +284,71 @@ def architecture() -> Page:
         ("/analyser/ngrams · rare_rules · targeted_rules", "comparison of trace groups"),
         ("/analyser/dfg_model · bpmn · petri_net", "process-model discovery"),
         ("/manager/namespaces · log_metadata · tables · query · delete_*", "storage administration, read-only SQL"),
+        ("/tasks/list · inspect · retrieve · cancel", "follow, fetch and cancel requests"),
+        ("/system/config · schema · status · update · reset · restart", "change settings while Siesta runs"),
         ("/docs · /health", "Swagger UI · health check"),
     ]
     for i, (route, desc) in enumerate(rows):
-        p.box(365, 202 + i * 44, 420, 38, [(route, dict(bold=True, size=11)), (desc, dict(size=11, color="#444444"))],
+        p.box(365, 200 + i * 41, 420, 37, [(route, dict(bold=True, size=11)), (desc, dict(size=11, color="#444444"))],
               fill=WHITE, stroke=BLUE[1], align="left", size=11)
 
     # Spark
-    p.box(860, 150, 580, 300, [("Apache Spark 4.0.1 – standalone cluster", dict(bold=True, size=15))],
+    p.box(860, 150, 580, 300, [("Apache Spark 4.0.1", dict(bold=True, size=15))],
           fill=ORANGE[0], stroke=ORANGE[1], valign="top")
-    p.box(880, 200, 220, 80, [("Spark master", B), "spark://127.0.0.1:7077", "web UI :8080"],
+    p.box(880, 196, 540, 60, [("SIESTA_SPARK_MASTER=local[*]  (default)", B),
+                              ("Spark runs inside the API process: no extra JVMs, about 5 GB in total", dict(size=11))],
           fill=WHITE, stroke=ORANGE[1])
-    p.box(1190, 200, 230, 80, [("Spark worker", B), "web UI :8081", ("SPARK_WORKER_CORES · _MEMORY", dict(size=11))],
-          fill=WHITE, stroke=ORANGE[1])
-    p.box(1200, 340, 230, 60, [], fill=WHITE, stroke=ORANGE[1])
-    p.box(1190, 330, 230, 60, [("Executors", B), ("SPARK_EXECUTOR_CORES · _MEMORY", dict(size=11))],
-          fill=WHITE, stroke=ORANGE[1])
-    p.text(880, 320, 300, 90, [("scratch: /data/spark/tmp · /data/spark/work", dict(size=11, color="#555555")),
-                               ("Delta Lake + hadoop-aws jars are baked in,", dict(size=11, color="#555555")),
+    p.text(880, 266, 540, 20, [("SIESTA_SPARK_MASTER=embedded  (optional)", dict(bold=True, size=11, color="#8a5a00"))])
+    p.box(880, 292, 220, 66, [("Spark master", B), ("127.0.0.1:7077 · UI :8080", dict(size=11))],
+          fill=WHITE, stroke=ORANGE[1], dashed=True)
+    p.box(1190, 292, 230, 66, [("Spark worker", B), ("UI :8081 · SPARK_WORKER_*", dict(size=11))],
+          fill=WHITE, stroke=ORANGE[1], dashed=True)
+    p.box(1190, 382, 230, 52, [("Executors", B), ("SPARK_EXECUTOR_*", dict(size=11))],
+          fill=WHITE, stroke=ORANGE[1], dashed=True)
+    p.text(880, 372, 290, 66, [("spark://host:port: an external cluster", dict(size=11, color="#555555")),
+                               ("Delta Lake + S3 jars are baked in,", dict(size=11, color="#555555")),
                                ("no internet needed at runtime", dict(size=11, color="#555555"))])
 
     # MinIO
     p.box(860, 480, 580, 340, [("MinIO – S3 API :9000 · console :9001", dict(bold=True, size=15))],
           fill=RED[0], stroke=RED[1], valign="top", align="left", pad=12)
     p.box(875, 525, 550, 280, [("bucket <storage_namespace> (default \"siesta\") / <log_name>/", B),
-                               ("Delta Lake tables", dict(size=11, color="#555555"))],
+                               ("Delta Lake and Parquet tables", dict(size=11, color="#555555"))],
           fill=WHITE, stroke=RED[1], valign="top")
     tables = ["sequence_table", "activity_index", "pairs_index", "count_table", "metadata_table",
               "trace_metadata_table", "last_checked_table", "declare_constraints/"]
     for i, t in enumerate(tables):
         cx, cy = 895 + (i % 2) * 265, 575 + (i // 2) * 44
         p.box(cx, cy, 245, 36, [(t, dict(mono=True))], fill=RED[0], stroke=RED[1], kind="cyl")
-    p.text(895, 752, 520, 46, [("written by /indexing (incremental) and /mining (declare_constraints/, parquet);",
+    p.text(895, 752, 520, 46, [("+ batches/ · pending_batches/ · indexing_journal/ (uploads, queue, recovery)",
                                 dict(size=11, color="#555555")),
-                               ("read by /querying, /analyser and /manager", dict(size=11, color="#555555"))])
+                               ("written by /indexing and /mining; read by /querying, /analyser, /manager",
+                                dict(size=11, color="#555555"))])
 
     # Startup
-    p.box(350, 650, 450, 270, [("Start-up – entrypoint, then supervisord in priority order", dict(bold=True, size=13))],
+    p.box(350, 680, 450, 250, [("Start-up – entrypoint, then supervisord in priority order", dict(bold=True, size=13))],
           fill=YELLOW[0], stroke=YELLOW[1], valign="top")
-    steps = [[("render_config", B), "env →", "siesta.config.json", "+ supervisord.conf"],
-             [("minio", B), "priority 10"],
-             [("spark master", B), ("+ worker", B), "priority 20"],
-             [("siesta-api", B), "priority 30", "waits for MinIO", "+ master"]]
-    for i, st in enumerate(steps):
-        p.box(362 + i * 108, 695, 98, 95, st, fill=WHITE, stroke=YELLOW[1], size=10.5)
+    steps = [([("render_config", B), "env →", "siesta.config.json", "+ supervisord.conf"], False),
+             ([("minio", B), "priority 10"], False),
+             ([("spark master", B), ("+ worker", B), "embedded only", "priority 20"], True),
+             ([("siesta-api", B), "priority 30", "waits for MinIO"], False)]
+    for i, (st, dashed) in enumerate(steps):
+        p.box(362 + i * 108, 722, 98, 95, st, fill=WHITE, stroke=YELLOW[1], size=10.5, dashed=dashed)
         if i:
-            p.edge([(362 + i * 108 - 10, 742), (362 + i * 108, 742)], width=1.5)
-    p.text(392, 800, 400, 110, [("Invalid settings (bad or clashing port, MinIO", dict(size=11, color="#555555")),
-                                ("password < 8 chars) stop the container.", dict(size=11, color="#555555")),
-                                ("HEALTHCHECK: GET /health every 30 s.", dict(size=11, color="#555555")),
-                                ("Ready in about one minute.", dict(size=11, color="#555555"))])
+            p.edge([(362 + i * 108 - 10, 769), (362 + i * 108, 769)], width=1.5)
+    p.text(392, 825, 400, 95, [("Invalid settings (bad or clashing port, MinIO", dict(size=11, color="#555555")),
+                               ("password < 8 chars) stop the container.", dict(size=11, color="#555555")),
+                               ("HEALTHCHECK: GET /health every 30 s.", dict(size=11, color="#555555")),
+                               ("Ready in about one minute.", dict(size=11, color="#555555"))])
 
     # config + volume
     p.box(350, 965, 680, 95, [("Configuration", B), ("(docker run -e · compose environment / .env)", dict(size=11)),
-                              ("SIESTA_*_PORT · MINIO_ROOT_USER / MINIO_ROOT_PASSWORD · SIESTA_CONFIG_OVERRIDE", dict(size=11)),
-                              ("SPARK_WORKER_CORES / _MEMORY · SPARK_DRIVER_MEMORY · SPARK_EXECUTOR_* · SPARK_DAEMON_MEMORY", dict(size=11)),
-                              ("SPARK_CORES_MAX · SPARK_SHUFFLE_PARTITIONS · SPARK_DRIVER_HOST / _PORT · SPARK_BLOCKMANAGER_PORT", dict(size=11))],
+                              ("SIESTA_*_PORT · SIESTA_SPARK_MASTER · SIESTA_S3_ENDPOINT · MINIO_ROOT_USER / _PASSWORD", dict(size=11)),
+                              ("SPARK_DRIVER_MEMORY · SPARK_EXECUTOR_* · SPARK_WORKER_* · SPARK_CORES_MAX · SPARK_SHUFFLE_PARTITIONS", dict(size=11)),
+                              ("SIESTA_CONFIG_OVERRIDE · SIESTA_ADMIN_TOKEN · SPARK_DRIVER_HOST / _PORT · SPARK_BLOCKMANAGER_PORT", dict(size=11))],
           fill=YELLOW[0], stroke=YELLOW[1])
-    p.box(1110, 960, 330, 100, [("/data volume", B), ("minio/ · spark/tmp · spark/work · output/", dict(size=11))],
+    p.box(1110, 960, 330, 100, [("/data volume", B), ("minio/ · spark/ · output/", dict(size=11)),
+                                ("output/: tasks · results · system/overrides.json", dict(size=11))],
           fill=GREEN[0], stroke=GREEN[1], kind="cyl")
 
     # edges
@@ -348,18 +356,19 @@ def architecture() -> Page:
     p.edge([(140, 292), (280, 292)], color=BLUE[1], width=2, label="HTTP · REST + uploads", label_at=(205, 278))
     p.edge([(320, 292), (350, 292)], color=BLUE[1], width=2)
     p.edge([(225, 591), (280, 591)], color=BLUE[1], width=1.5, dashed=True)
-    p.edge([(320, 591), (330, 591), (330, 140), (990, 140), (990, 200)], color=BLUE[1], width=1.5, dashed=True,
-           label="web UIs :8080 · :8081 · :4040", label_at=(640, 140))
-    p.edge([(330, 591), (330, 630), (845, 630), (845, 500), (860, 500)], color=BLUE[1], width=1.5, dashed=True,
-           label="S3 :9000 · console :9001", label_at=(600, 630))
-    p.edge([(800, 240), (880, 240)], label="submit :7077", label_at=(840, 226))
-    p.edge([(1100, 240), (1190, 240)])
-    p.edge([(1305, 280), (1305, 330)], label="launch", label_at=(1340, 305))
-    p.edge([(1305, 390), (1305, 525)], color=ORANGE[1], width=3, both=True,
-           label="s3a:// Delta Lake\nread / write", label_at=(1305, 455))
-    p.edge([(800, 585), (875, 585)], color=ORANGE[1], width=2, label="upload log\n(boto3)", label_at=(838, 606))
+    p.edge([(320, 591), (330, 591), (330, 142), (990, 142), (990, 196)], color=BLUE[1], width=1.5, dashed=True,
+           label="web UIs :4040 · :8080 · :8081", label_at=(640, 142))
+    p.edge([(330, 591), (330, 668), (845, 668), (845, 500), (860, 500)], color=BLUE[1], width=1.5, dashed=True,
+           label="S3 :9000 · console :9001", label_at=(600, 668))
+    p.edge([(800, 226), (880, 226)], label="runs jobs", label_at=(840, 212))
+    p.edge([(800, 325), (880, 325)], dashed=True, label="submit :7077", label_at=(840, 311))
+    p.edge([(1100, 325), (1190, 325)], dashed=True)
+    p.edge([(1305, 358), (1305, 382)], dashed=True)
+    p.edge([(1350, 434), (1350, 525)], color=ORANGE[1], width=3, both=True, dashed=True,
+           label="s3a://", label_at=(1385, 470))
+    p.edge([(800, 585), (875, 585)], color=ORANGE[1], width=3, both=True, label="uploads ·\ns3a:// Delta", label_at=(838, 610))
     p.edge([(1275, 820), (1275, 960)], color=GREEN[1], width=2, both=True, label="/data/minio", label_at=(1275, 890))
-    p.edge([(378, 965), (378, 790)], color=YELLOW[1], width=2, label="rendered at start", label_at=(420, 950))
+    p.edge([(378, 965), (378, 817)], color=YELLOW[1], width=2, label="rendered at start", label_at=(420, 950))
 
     # legend
     p.box(20, 700, 215, 230, [("Legend", dict(bold=True, size=13))], fill=WHITE, stroke="#999999",
@@ -374,14 +383,15 @@ def architecture() -> Page:
         yy = 745 + i * 30
         p.edge([(35, yy), (80, yy)], color=c, width=wdt, dashed=dsh, both=both)
         p.text(90, yy - 12, 140, 24, [(t, dict(size=11))])
+    p.text(20, 940, 215, 20, [("dashed boxes: embedded mode only", dict(size=10, color="#666666"))], align="center")
     return p
 
 
 def workflows() -> Page:
-    p = Page("flows", "Workflows", 1660, 690)
+    p = Page("flows", "Workflows", 1660, 782)
     p.text(20, 10, 1620, 32, [("Typical SIESTA workflows", dict(bold=True, size=22))])
-    p.text(20, 42, 1620, 22, [("Every request goes client → Siesta API. The API runs a Spark job; indices and mined constraints are Delta/"
-                               "parquet tables in MinIO, so later requests reuse them without re-reading the raw log.",
+    p.text(20, 42, 1620, 22, [("Each request runs as a task: the X-Siesta-PID header arrives at once, the result follows (or later via "
+                               "/tasks/retrieve). Indexes and constraints are tables in MinIO, reused by later requests.",
                                dict(size=13, color="#555555"))])
     heads = ["Request (HTTP)", "Reads", "Spark job", "Stores in MinIO", "Returns"]
     xs = [190, 485, 780, 1075, 1370]
@@ -389,29 +399,29 @@ def workflows() -> Page:
         p.text(x, 76, 270, 24, [(h, dict(bold=True, size=13, color="#555555"))], align="center")
     lanes = [
         ("Index a log",
-         [("/indexing/run", dict(bold=True)), "log_file (CSV / XES) + index_config"],
-         ["the uploaded file", "field_mappings → trace_id, activity, timestamp"],
-         ["parse events, assign positions,", "build activity, pair and count indices", "(re-runs add only the new events)"],
+         [("/indexing/upload, then /run", dict(bold=True)), "log_file (CSV / XES / JSON), then", "field_mappings → trace_id, activity, time"],
+         ["the uploaded batches, oldest first", "(or a Kafka topic)"],
+         ["parse events, assign positions,", "build activity, pair and count indices", "(each file all or nothing)"],
          ["sequence_table · activity_index · pairs_index", "count_table · metadata_table", "trace_metadata_table · last_checked_table"],
-         ["JSON: status + run time"]),
+         ["JSON: indexed batches + run time"]),
         ("Pattern query",
          [("/querying/detection", dict(bold=True)), '{"query": {"pattern": "A B"}}', "also statistics · exploration"],
          ["pairs_index · metadata_table", "(count_table for statistics / exploration)"],
          ["prune traces by required pairs,", "match the pattern trace by trace (OpenCEP)"],
          None,
-         ["JSON: matching traces and positions"]),
+         ["JSON: support, matching traces", "and positions"]),
         ("Process analysis",
          [("/analyser/loop_detection", dict(bold=True)), "(likewise: durations, directly_follows,", "bottlenecks, deviations …)"],
          ["sequence_table · metadata_table"],
          ["group events per trace (or grouping_key)", "and compute loops / durations / …"],
          None,
-         ["JSON (or CSV / HTML)"]),
+         ["JSON, or a CSV / HTML file", "kept in output/results/<pid>/"]),
         ("Constraint mining",
          [("/mining/run", dict(bold=True)), "categories · support / confidence /", "interest thresholds"],
-         ["sequence_table (events added since", "the last run) · activity_index"],
+         ["sequence_table (traces changed since", "the last run) · activity_index"],
          ["mine Declare: positional · existential ·", "ordered · unordered · negation", "(optionally branched)"],
          ["declare_constraints/ (parquet)", "+ metadata (last mined timestamp)"],
-         ["JSON rows (streamed); CSV in output/"]),
+         ["JSON rows (streamed)", "CSV in output/results/<pid>/"]),
         ("Compare & model",
          [("/analyser/", dict(bold=True)), "ngrams · rare_rules · targeted_rules", "dfg_model · bpmn · petri_net"],
          ["sequence_table", "(trace groups via separating_key /", "separating_groups)"],
@@ -424,6 +434,12 @@ def workflows() -> Page:
          ["read-only SQL (SELECT / WITH / SHOW /", "DESCRIBE / EXPLAIN)"],
          None,
          ["JSON"]),
+        ("Follow tasks",
+         [("/tasks/", dict(bold=True)), "list · inspect · retrieve · cancel"],
+         ["output/tasks/ (task records", "and stored responses)"],
+         None,
+         None,
+         ["JSON record, or the task's", "stored response"]),
     ]
     fills = [BLUE, RED, ORANGE, RED, GREY]
     for i, lane in enumerate(lanes):
@@ -440,11 +456,10 @@ def workflows() -> Page:
                 data = j in (2, 3) and lane[j] is not None and cell is not None
                 p.edge([(xs[j - 1] + 270, y + 38), (x, y + 38)],
                        color=ORANGE[1] if data else "#666666", width=3 if data else 1.5)
-    p.text(20, 662, 1620, 20, [("Arrows into and out of the Spark job are table reads and writes (s3a://, Delta Lake). "
+    p.text(20, 754, 1620, 20, [("Arrows into and out of the Spark job are table reads and writes (s3a://, Delta Lake). "
                                 "Try every endpoint interactively from Swagger at http://<host>:8000/docs.",
                                 dict(size=11, color="#555555"))])
     return p
-
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])
