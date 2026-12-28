@@ -38,6 +38,14 @@
   files are kept; command-line runs can export results with `output_path`.
 - **Streams stop with SIESTA.** A Kafka stream runs until SIESTA stops or a forced Spark restart
   stops it; starting it again resumes from its checkpoint.
+- **Task logs** hold what SIESTA's Python code logged in the task, capped at 5 MiB; Spark's own (JVM)
+  logs and the lines of Kafka streams are only in the console.
+- **Generated logs are drawn in the SIESTA process.** The reference profile is learnt with Spark,
+  but the new events are built in the driver, so large logs need driver memory; a run generates at
+  most 5,000,000 traces.
+- **The watchdog runs only in the API.** Without a running API, no pipeline is triggered
+  (command-line runs never start the watchdog). A schedule missed while SIESTA was stopped fires
+  once, not once per missed occurrence.
 
 ## Deployment
 

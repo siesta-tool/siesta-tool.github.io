@@ -1,6 +1,6 @@
 # Mining Declare constraints
 
-The mining module (`Mining`, CLI name `miner`) discovers
+The mining module (`Mining`, CLI name `mining`) discovers
 [Declare](https://doi.org/10.1007/978-3-031-08848-3_4)-style declarative constraints, the rules
 that traces follow ("every *paid* is followed by *shipped*"), from an indexed log. Mining is
 **incremental**: each run mines only the traces that changed since the previous run and combines
@@ -100,7 +100,7 @@ constraint. The technique is described in the BPM 2025 Forum paper on
     ```
 
     ```bash
-    python main.py miner --config config/siesta.config.json --mining_config config/mining.config.json
+    python main.py mining --config config/siesta.config.json --mining_config config/mining.config.json
     ```
 
     The result CSV is kept with the run's task and, with `output_path`, also copied to

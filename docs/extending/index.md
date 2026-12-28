@@ -17,7 +17,8 @@ directly. They use the shared services that `SiestaModule` provides:
 | `self.files` | The file manager, for every local file (results, temporary files). |
 | `self.system_config` | The current system configuration (read-only). |
 | `get_spark_session()` (`siesta.core.sparkManager`) | The shared Spark session. |
-| `timed(func, "Prefix: ", ...)` (`siesta.core.logger`) | Logs a step's duration when `enable_timing` is on. |
+| `timed(func, "Prefix: ", ...)` (`siesta.core.timing`) | Logs a step's duration when `enable_timing` is on. |
+| `logging.getLogger(__name__)` | Standard logging; lines logged in a task go to its [task log](../usage/tasks.md#task-logs). |
 
 The services are resolved on every access, because the system manager may replace them when the
 configuration changes at runtime. A module written against `StorageManager` works with any backend.

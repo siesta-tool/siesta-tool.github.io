@@ -14,23 +14,26 @@ the abstract `StorageManager`. The default backend, `S3Manager`, keeps them unde
 |---|---|---|
 | Entry point | `main.py`, `siesta/siesta.py` | Starts the API, or runs one module from the command line. |
 | Application | `siesta/core/app.py` | Starts the system manager, discovers and starts the modules. |
-| API | `siesta/api/router.py` | Turns module routes into FastAPI endpoints and wraps them as tasks. |
+| API | `siesta/api/router.py` | Turns module routes into FastAPI endpoints and wraps them as tasks; adds the `X-Siesta-API-Version` header and CORS. |
+| API contract | `siesta/api/contract.py`, `siesta/api/openapi.py` | The response models and the version of the [API contract](../usage/api.md#the-api-contract); writes `openapi.json`. |
 | System manager | `siesta/core/systemManager.py` | Owns the system configuration and what is built from it: file manager, task manager, Spark session, storage manager. Rebuilds only what a setting change needs. |
 | Configuration | `siesta/core/config.py` | `SystemConfig`: every setting, its default, environment variable and `apply` level. |
 | File manager | `siesta/core/fileManager.py` | All local files: task results, scratch files, the overrides file, logs. |
 | Task manager | `siesta/core/taskManager.py` | Runs requests as tasks: pids, queueing, records, cancellation, per-log locks. |
+| Task logs | `siesta/core/taskLogs.py` | Makes logging task-aware: tags console lines with the task, and writes each task's [log](../usage/tasks.md#task-logs). |
+| Events | `siesta/core/events.py` | In-process notifications, e.g. `log.indexed` and `pipeline.finished`, which the watchdog listens to. |
 | Spark manager | `siesta/core/sparkManager.py` | The Spark session (local or cluster) and the code shipped to executors. |
 | Storage factory | `siesta/core/storageFactory.py` | Picks the `StorageManager` for `storage_type`. |
 | Interfaces | `siesta/core/interfaces.py` | `SiestaModule` and `StorageManager`. |
 | Data model | `siesta/model/` | Event, pair and constraint schemas, field mappings, table paths and log metadata. |
-| Modules | `siesta/modules/<name>/` | `index`, `query`, `mine`, `analyser`, `manager`, `tasks`, `system`. |
+| Modules | `siesta/modules/<name>/` | `indexing`, `querying`, `generation`, `mining`, `analyser`, `pipelines`, `manager`, `tasks`, `system`. |
 | Storage | `siesta/storage/S3/` | `S3Manager`: Delta Lake and Parquet on S3/MinIO. |
-| Web UI | `ui/` | Streamlit front end over the API. |
+| Web UI | [siesta-ui](https://github.com/siesta-tool/siesta-ui) (own repository) | The [web UI](../getting-started/ui.md), built against the API contract. |
 
 ## Startup
 
 1. `main.py` calls `siesta.main(args)`. If a module name is given, SIESTA runs that module once
-   (**command-line mode**); otherwise it starts the **API**.
+   (**command-line mode**); otherwise it starts the **API**. Logging is made task-aware first.
 2. `Siesta.startup()` reads the file given with `--config` and creates the **system manager**,
    which composes the [configuration layers](../configuration/system.md#layers) (defaults,
    environment, file, overrides).
@@ -39,9 +42,11 @@ the abstract `StorageManager`. The default backend, `S3Manager`, keeps them unde
    **storage manager**. Command-line modules that do not need them (`tasks`, `system`) skip Spark
    and storage.
 4. SIESTA **discovers modules** by importing every `siesta.modules.<name>.main` and instantiating
-   each `SiestaModule` subclass defined there; no registration is needed.
+   each `SiestaModule` subclass defined there; no registration is needed. The folder name is the
+   module's name.
 5. In API mode, the router asks every module for `register_routes()`, mounts each route at
-   `/<route_prefix>/<endpoint>`, wraps it as a task, and serves the app with uvicorn.
+   `/<name>/<endpoint>`, wraps it as a task, calls each module's `serve()` hook (the pipelines
+   module starts its watchdog there), and serves the app with uvicorn.
 
 ## How a request runs
 
@@ -68,7 +73,20 @@ flowchart LR
 - **Modules use shared services** (`self.storage`, `self.files`, `self.system_config`) that always
   return the current instances, because the system manager may replace them at runtime.
 - **Module state is per request.** One module object serves concurrent requests, so a request keeps
-  its state in local variables or a run object (`IndexRun`, `MiningRun`, `AnalysisRun`).
+  its state in local variables or a run object (`IndexRun`, `MiningRun`, `AnalysisRun`,
+  `GenerationRun`, `PipelineRun`).
+- **Each task has its own log.** Lines logged in a task's thread, or in a thread bound to it (such as
+  a pipeline's node workers), are appended to `output/tasks/<pid>.log`.
+
+## Pipelines and the watchdog
+
+A [pipeline](../usage/pipelines.md) run is one task. Its nodes call the same entry points as the
+endpoints (`Querying`, `MiningRun`, `AnalysisRun`), on worker threads bound to the task, so they
+compute what the endpoints compute and are cancelled with the task. The **watchdog** is a thread of
+the API process that starts pipelines on their triggers. Indexing publishes `log.indexed` events
+in the process; the watchdog also reads log metadata periodically, to notice indexing done by
+other processes. If several processes share `output/`, a lock file elects the one that starts
+runs.
 
 ## Runtime reconfiguration
 
@@ -92,7 +110,7 @@ storage manager, and resumes. If the new settings fail, the previous ones are re
   twice.
 - **Mining is restartable.** The mining watermark is cleared while constraints are rewritten, so an
   interrupted run makes the next one mine all traces again.
-- **Tasks survive restarts.** Records and results are files in `output/tasks`. Each process holds a
+- **Tasks survive restarts.** Records, results and logs are files in `output/tasks`. Each process holds a
   lock file while it lives, so other processes can tell that its unfinished tasks were
   interrupted.
 
@@ -113,7 +131,7 @@ Indexing maintains two inverted indexes over the sequence table:
   `(trace_id, source/target timestamp, source/target position, source/target attributes)`.
 
 Pairs are extracted per trace with the **skip-till-next-match** (STNM) policy
-(`siesta/modules/index/computations.py`): for each pair of activity types `(A, B)` (including
+(`siesta/modules/indexing/computations.py`): for each pair of activity types `(A, B)` (including
 `A = B`), the `A` events are scanned in position order; each `A` is paired with the **next** `B`
 after it, provided the two are within the [lookback](../configuration/indexing.md#lookback), and
 the next `A` considered must not be earlier than that `B`. In other words, occurrences of the same

@@ -79,6 +79,7 @@ In local mode only `SPARK_DRIVER_MEMORY` and `SPARK_SHUFFLE_PARTITIONS` apply.
 | `SPARK_DRIVER_HOST` | unset | Address external executors use to reach the driver; the driver then binds to `0.0.0.0`. |
 | `SPARK_DRIVER_PORT` / `SPARK_BLOCKMANAGER_PORT` | unset (random) | Fixed driver ports, so they can be published. |
 | `SIESTA_CONFIG_OVERRIDE` | unset | Path to a mounted JSON file merged into the [system configuration](../configuration/system.md) (e.g. `s3_region`, `kafka_bootstrap_servers`, `module_defaults`). `s3_access_key`, `s3_secret_key`, `api` and `spark_master` are managed by the container and ignored. |
+| `SIESTA_CORS_ORIGINS` | unset | Browser origins allowed to call the API from another origin, comma-separated, e.g. `http://localhost:5173` for a development copy of the UI; `*` allows any. Not needed for the [web UI](ui.md) service. |
 | `SIESTA_ADMIN_TOKEN` | unset | When set, [changing settings at runtime](../configuration/runtime.md) needs it in the `X-Siesta-Admin-Token` header. The keys the container manages are locked. Changes are kept in `/data/output/system/overrides.json`. |
 
 Rough memory need with the defaults: about **5 GB in local mode** (4g driver + about 1g other);
@@ -96,6 +97,10 @@ cd siesta/siesta/dockerbase/AllInOne
 cp .env.example .env      # ports, passwords, Spark sizing
 docker compose up -d
 ```
+
+Besides SIESTA, it starts the [web UI](ui.md) on <http://localhost:3000>. The UI's server calls the
+API over the compose network, so keep `SIESTA_API_PORT` set (as in `.env.example`).
+`SIESTA_UI_PORT` and `SIESTA_UI_IMAGE` change the UI's host port and image.
 
 ### External Spark cluster
 
@@ -147,7 +152,15 @@ cd siesta
 docker compose up -d siesta-api
 ```
 
-This starts `siesta-api`, `minio`, `spark-master` and `spark-worker`. The API starts with
+This starts `siesta-api`, `minio`, `spark-master` and `spark-worker`. To add the
+[web UI](ui.md) on <http://localhost:3000>, start its service too:
+
+```bash
+docker compose up -d siesta-ui
+```
+
+The UI image is pulled from Docker Hub; it is built in its own repository,
+[siesta-ui](https://github.com/siesta-tool/siesta-ui). The API starts with
 `config/siesta.docker.config.json`, which uses the compose service names as host names (`minio`,
 `kafka`) and runs Spark inside the API process (`local[*]`); set `"spark_master":
 "spark://spark-master:7077"` to use the compose cluster instead. To start with another file:
@@ -162,6 +175,7 @@ The **Kafka** broker (with ZooKeeper) is not started by default; see
 | Service | Host ports |
 |---|---|
 | `siesta-api` | `8000` (API), `4040` (Spark application UI) |
+| `siesta-ui` | `3000` (web UI; `SIESTA_UI_PORT`) |
 | `spark-master` | `7077` (RPC), `8085` (web UI) |
 | `spark-worker` | `8082` (web UI) |
 | `spark-worker2` | `8083` (web UI) |
@@ -189,7 +203,8 @@ per-node placement constraints.
 ```bash
 # 1. Label the nodes (node-name-1 ... node-name-4)
 docker node update --label-add host=node-name-1 <node>
-# 2. Every node pulls balaktsis/siesta-api and balaktsis/siesta-spark from Docker Hub.
+# 2. Every node pulls balaktsis/siesta-api, balaktsis/siesta-spark and balaktsis/siesta-ui
+#    from Docker Hub.
 #    To run modified images, push your own builds and change the image: fields.
 # 3. On the node that runs siesta-api, create a writable output directory in the repository
 #    (Swarm does not create bind-mount sources; the API runs as UID 1001)
@@ -198,7 +213,8 @@ mkdir -p output && chmod a+rwx output
 docker stack deploy -c docker-compose.distributed.yml siesta
 ```
 
-The values in that file are sized for the reference cluster; adjust them to your workers.
+The values in that file are sized for the reference cluster; adjust them to your workers. The stack
+includes the web UI on port 3000.
 
 ## Option D: from source
 
@@ -227,6 +243,7 @@ Startup takes about a minute. Then this returns `"status":"ok"`:
 curl http://localhost:8000/health
 ```
 
+The answer also holds `api_version`, the version of the [API contract](../usage/api.md#the-api-contract).
 Every endpoint can be tried from the browser at <http://localhost:8000/docs>, and
-`curl http://localhost:8000/system/status` shows the state of Spark, storage and the tasks. Next:
-the [Quickstart](quickstart.md).
+`curl http://localhost:8000/system/status` shows the state of Spark, storage and the tasks. If you
+started the [web UI](ui.md), open <http://localhost:3000>. Next: the [Quickstart](quickstart.md).

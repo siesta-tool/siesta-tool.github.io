@@ -41,10 +41,10 @@ Each setting has an `apply` level, shown in `/system/schema` and in the tables o
 
 | `apply` | Settings | What happens |
 |---|---|---|
-| `live` | tasks, timing, Kafka, `module_defaults`, `admin_token` | Takes effect at once. |
+| `live` | tasks, timing, Kafka, pipelines and the watchdog, `module_defaults`, `admin_token` | Takes effect at once. |
 | `storage` | `storage_type`, `s3_region` | New tasks wait until the running ones have finished; then the storage manager is created again. |
 | `spark` | Spark settings, S3 endpoint and keys | As for `storage`, but Spark, including its driver JVM, is started again first. |
-| `process` | `api`, `output_dir`, `task_dir` | Saved, and applied when SIESTA is restarted (listed in `pending_restart`). |
+| `process` | `api`, `output_dir`, `task_dir`, `cors_origins` | Saved, and applied when SIESTA is restarted (listed in `pending_restart`). |
 
 ### Draining
 

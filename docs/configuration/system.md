@@ -35,7 +35,7 @@ every setting, its value, default and the layer it comes from.
   "output_dir": "output",
   "task_history": 200,
   "max_concurrent_tasks": 16,
-  "module_defaults": { "miner": { "support_threshold": 0.1 } }
+  "module_defaults": { "mining": { "support_threshold": 0.1 } }
 }
 ```
 
@@ -90,6 +90,19 @@ All Spark settings apply at the `spark` level.
 | `max_concurrent_tasks` | `16` | live | API tasks that run at once; further tasks wait in the queue. |
 | `enable_timing` | `true` | live | Log the execution time of instrumented steps. |
 
+Each task also has its own log, kept as `<pid>.log` next to its record; see
+[Task logs](../usage/tasks.md#task-logs).
+
+### Pipelines
+
+| Key | Default | Apply | Description |
+|---|---|---|---|
+| `pipelines_watchdog_enabled` | `true` | live | Whether the watchdog starts [pipelines](../usage/pipelines.md) on their triggers (API process only). |
+| `pipeline_max_parallel_nodes` | `4` | live | Upper bound on the nodes of one pipeline run that run at once. |
+| `alert_history` | `1000` | live | Pipeline alerts kept. |
+| `watchdog_poll_seconds` | `30` | live | How often the watchdog reads the metadata of logs with data triggers, to notice indexing by other SIESTA processes. |
+| `webhook_allowed_hosts` | `[]` | live | Hosts that pipeline webhooks may call; empty allows any. |
+
 ### Service
 
 | Key | Default | Apply | Description |
@@ -99,20 +112,24 @@ All Spark settings apply at the `spark` level.
 | `admin_token` | unset | live | If set, runtime changes need it in the `X-Siesta-Admin-Token` header. Environment variable `SIESTA_ADMIN_TOKEN`. Secret. |
 | `overrides_path` | `<output_dir>/system/overrides.json` | process | File where runtime changes are kept. Environment variable `SIESTA_OVERRIDES`. Cannot be changed at runtime. |
 | `locked_keys` | `[]` | process | Settings that cannot be changed at runtime. Cannot itself be changed at runtime. |
+| `cors_origins` | `[]` | process | Browser origins allowed to call the API from another origin, e.g. a UI served elsewhere; `["*"]` allows any. Environment variable `SIESTA_CORS_ORIGINS`, comma-separated. Not needed for the [web UI](../getting-started/ui.md), whose server makes the calls. |
 
 ## Module defaults
 
-`module_defaults` changes the defaults of a module's requests, keyed by the module's command-line
-name (`indexer`, `executor`, `miner`, `analyser`), or `"*"` for every module:
+`module_defaults` changes the defaults of a module's requests, keyed by the module's name
+(`indexing`, `querying`, `generation`, `mining`, `analyser`, ...), or `"*"` for every module:
 
 ```json
 {
   "module_defaults": {
-    "*":     { "storage_namespace": "production" },
-    "miner": { "support_threshold": 0.1, "categories": ["ordered", "negation"] }
+    "*":      { "storage_namespace": "production" },
+    "mining": { "support_threshold": 0.1, "categories": ["ordered", "negation"] }
   }
 }
 ```
+
+The former names `indexer`, `executor`, `miner` and `generator` are still accepted, with a warning,
+and moved to the current ones.
 
 A request still overrides these with the keys it sets. Entries that are not keys of a module's
 request are ignored for that module.

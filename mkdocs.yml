@@ -1,8 +1,9 @@
 site_name: SIESTA Documentation
 site_description: >-
   SIESTA - Scalable Infrastructure for Event-Sequence Tailored Analysis.
-  Spark-based indexing, pattern querying, declarative constraint mining and
-  process analysis over large and evolving event logs.
+  Spark-based indexing, pattern querying, declarative constraint mining,
+  process analysis, synthetic log generation and analytical pipelines over
+  large and evolving event logs.
 site_url: https://siesta-tool.github.io/
 repo_url: https://github.com/siesta-tool/siesta
 repo_name: siesta-tool/siesta
@@ -86,6 +87,9 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/siesta-tool
       name: siesta-tool on GitHub
+    - icon: fontawesome/solid/display
+      link: https://github.com/siesta-tool/siesta-ui
+      name: siesta-ui, the web UI
     - icon: fontawesome/brands/docker
       link: https://hub.docker.com/r/balaktsis/siesta
       name: All-in-one Docker image
@@ -110,8 +114,10 @@ nav:
       - Indexing event logs: usage/indexing.md
       - Pattern language: usage/pattern-language.md
       - Querying: usage/querying.md
+      - Generating synthetic logs: usage/generation.md
       - Mining Declare constraints: usage/mining.md
       - Process analysis: usage/analyser.md
+      - Pipelines and the watchdog: usage/pipelines.md
       - Log management: usage/manager.md
       - Tasks: usage/tasks.md
       - API reference: usage/api.md

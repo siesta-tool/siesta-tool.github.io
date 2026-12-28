@@ -157,6 +157,7 @@ curl -i -X POST http://localhost:8000/mining/run \
 curl "http://localhost:8000/tasks/list"                     # all tasks: pid, endpoint, parameters, state
 curl "http://localhost:8000/tasks/inspect?pid=<pid>"        # one of them
 curl "http://localhost:8000/tasks/retrieve?pid=<pid>"       # its result; add &wait=true to wait for it
+curl "http://localhost:8000/tasks/logs?pid=<pid>"           # what it has logged so far
 curl -X POST "http://localhost:8000/tasks/cancel?pid=<pid>"
 ```
 
@@ -180,10 +181,25 @@ of existing traces continue after their stored ones.
 Each module also runs as a one-off job. The module name comes first, then its configuration file:
 
 ```bash
-python main.py indexer  --config config/siesta.config.json --index_config config/index.config.json
-python main.py executor --config config/siesta.config.json --query_config config/query.config.json
+python main.py indexing --config config/siesta.config.json --indexing_config config/index.config.json
+python main.py querying --config config/siesta.config.json --querying_config config/query.config.json
 ```
 
 The sample files index and query the bundled log `datasets/groundtruth.csv`, which the
 [Usage](../usage/index.md) pages use for their examples. These runs are recorded as tasks too:
 `python main.py tasks --config config/siesta.config.json --list` shows them next to those of the API.
+
+## Next steps
+
+- **Generate a synthetic log** from `orders`, e.g. to test at a larger scale:
+
+    ```bash
+    curl -X POST http://localhost:8000/generation/run -H "Content-Type: application/json" \
+      -d '{"log_name": "orders_synthetic", "reference": {"log_name": "orders"}, "num_traces": 1000, "index": true}'
+    ```
+
+    See [Generating synthetic logs](../usage/generation.md).
+
+- **Automate**: chain mining, queries and analyses into a [pipeline](../usage/pipelines.md) that
+  runs on a schedule or when new events arrive, and alerts a webhook when a condition holds.
+- **Use the browser**: the [web UI](ui.md) does all of the above, and has a visual pipeline editor.

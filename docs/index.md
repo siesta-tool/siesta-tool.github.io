@@ -29,7 +29,8 @@ You map your columns to those three fields; SIESTA builds **incremental indexes*
 and every later request reuses them instead of re-reading the raw log.
 
 It runs on Apache Spark and S3-compatible storage, on one machine or a cluster, and is used through
-a **REST API**, a **command line** or a **web UI**.
+a **REST API**, a **command line** or the **[web UI](getting-started/ui.md)**,
+[siesta-ui](https://github.com/siesta-tool/siesta-ui).
 
 <div class="grid cards" markdown>
 
@@ -60,6 +61,15 @@ a **REST API**, a **command line** or a **web UI**.
 
     [:octicons-arrow-right-24: Mining](usage/mining.md)
 
+-   :material-creation: **Generate**
+
+    ---
+
+    Synthetic logs, learnt from a log or built from a specification, with control over their
+    size, variants, timestamps and attributes.
+
+    [:octicons-arrow-right-24: Generation](usage/generation.md)
+
 -   :material-chart-timeline-variant: **Analyse**
 
     ---
@@ -69,12 +79,21 @@ a **REST API**, a **command line** or a **web UI**.
 
     [:octicons-arrow-right-24: Process analysis](usage/analyser.md)
 
+-   :material-sitemap-outline: **Automate**
+
+    ---
+
+    Chain queries, mining and analyses into pipelines that run on a schedule or when new events
+    arrive, and raise alerts to a webhook or Kafka.
+
+    [:octicons-arrow-right-24: Pipelines](usage/pipelines.md)
+
 -   :material-progress-clock: **Follow**
 
     ---
 
     Every request is a task: its pid comes at once, its result survives a dropped connection and
-    a restart, and it can be listed and cancelled.
+    a restart, its log can be read while it runs, and it can be listed and cancelled.
 
     [:octicons-arrow-right-24: Tasks](usage/tasks.md)
 
@@ -105,7 +124,11 @@ See [Architecture](concepts/architecture.md) for the details.
 | Run SIESTA in five minutes | [Installation](getting-started/installation.md) → [Quickstart](getting-started/quickstart.md) |
 | Map my own log's columns | [Indexing configuration](configuration/indexing.md) |
 | Write pattern queries | [Pattern language](usage/pattern-language.md) and [Querying](usage/querying.md) |
-| Get a result after my connection dropped | [Tasks](usage/tasks.md) |
+| Work from the browser | [Web UI](getting-started/ui.md) |
+| Create a synthetic log | [Generating synthetic logs](usage/generation.md) |
+| Watch a log and get alerts | [Pipelines and the watchdog](usage/pipelines.md) |
+| Get a result after my connection dropped, or follow a task's log | [Tasks](usage/tasks.md) |
+| Build a client against the API | [API reference](usage/api.md) and [the API contract](usage/api.md#the-api-contract) |
 | Tune memory, cores or defaults | [System configuration](configuration/system.md) and [Changing settings at runtime](configuration/runtime.md) |
 | Understand what SIESTA assumes about my data | [Assumptions & limitations](concepts/assumptions.md) |
 | Add my own module or storage backend | [Extending SIESTA](extending/index.md) |

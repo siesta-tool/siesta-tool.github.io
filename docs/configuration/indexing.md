@@ -3,8 +3,8 @@
 The indexing request configuration tells SIESTA **which log** to build or extend, **how to read**
 its files or stream, and **how far apart** two events may be to form an indexed pair. It is defined
 by `IndexConfig` in
-[`siesta/modules/index/config.py`](https://github.com/siesta-tool/siesta/blob/main/siesta/modules/index/config.py),
-and is the body of `POST /indexing/run` (or the file given with `--index_config`).
+[`siesta/modules/indexing/config.py`](https://github.com/siesta-tool/siesta/blob/main/siesta/modules/indexing/config.py),
+and is the body of `POST /indexing/run` (or the file given with `--indexing_config`).
 
 ## Keys
 
@@ -18,7 +18,7 @@ and is the body of `POST /indexing/run` (or the file given with `--index_config`
 | `kafka_topic` | `"example_log"` | Topic consumed in streaming mode; created if missing. |
 | `kafka_starting_offsets` | `"earliest"` | Where the **first** streaming run of a log starts: `earliest` also indexes the events already in the topic, `latest` only new ones. Later runs resume from their checkpoint. |
 | `clear_existing` | `false` | Streaming only: first delete everything stored for the log. For files, set it on the [upload](../usage/indexing.md#start-over) instead; a batch run refuses it. |
-| `log_path` | `"../datasets/test.xes"` | Command line only: a local file (CSV, XES or JSON) to index. Without `log_path`, `indexer` indexes the uploaded files of the log. |
+| `log_path` | `"../datasets/test.xes"` | Command line only: a local file (CSV, XES or JSON) to index. Without `log_path`, `indexing` indexes the uploaded files of the log. |
 | `trace_level_fields` | `["trace_id"]` | Event fields read at trace level (relevant to XES). |
 | `timestamp_fields` | `["start_timestamp"]` | Event fields parsed as timestamps and stored as Unix epoch seconds. |
 | `composite_separator` | `"::"` | Separator used when a field is mapped to several source columns. |

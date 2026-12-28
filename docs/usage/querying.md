@@ -1,6 +1,6 @@
 # Querying
 
-The querying module (`Querying`, CLI name `executor`) answers three kinds of questions about an
+The querying module (`Querying`, CLI name `querying`) answers three kinds of questions about an
 indexed log:
 
 | Query | Endpoint | Answers | Reads |
@@ -46,7 +46,7 @@ Patterns are written in the [pattern language](pattern-language.md). The example
     ```
 
     ```bash
-    python main.py executor --config config/siesta.config.json --query_config config/query.config.json
+    python main.py querying --config config/siesta.config.json --querying_config config/query.config.json
     ```
 
     The result is logged as `Query result: {...}` and kept with the run's [task](tasks.md).

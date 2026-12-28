@@ -25,7 +25,7 @@ Next to the tables, each log has these objects:
 
 | Path | Content |
 |---|---|
-| `batches/<batch>` | Uploaded files. A batch is named `<upload time in ns>_<file name>`, so names sort in upload order. |
+| `batches/<batch>` | Uploaded files, including [generated logs](../usage/generation.md). A batch is named `<upload time in ns>_<file name>`, so names sort in upload order. |
 | `pending_batches/<batch>` | An empty marker for each batch that waits to be indexed. |
 | `indexing_journal/<step>.json` | Per indexing step: the batch, whether it finished, and the table versions to restore if it did not. |
 | `raw_events/` | Events collected from Kafka (`raw_events_dir`). |
@@ -93,12 +93,13 @@ under `output_dir` (default `output`, `/data/output` in the all-in-one image):
 
 ```text
 output/
-  tasks/              <pid>.json (task record) and <pid>.result (stored response); task_dir
-  results/<pid>/      result files of a task: CSV, JSON, BPMN, PNML, PNG, HTML
+  tasks/              <pid>.json (task record), <pid>.result (stored response), <pid>.log (task log); task_dir
+  results/<pid>/      result files of a task: CSV, JSON, BPMN, PNML, PNG, HTML, pipeline outputs
   results/untracked/  files written outside a task
   scratch/<pid>/      temporary files of a task, removed when it ends
   system/             overrides.json: runtime configuration changes
   logs/               instrumentation logs
+  pipelines/          pipeline definitions, their state between runs, alerts, watchdog.lock
 ```
 
 Result folders are deleted with their task, when it falls out of the `task_history` latest

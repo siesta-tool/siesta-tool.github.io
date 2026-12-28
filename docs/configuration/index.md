@@ -37,25 +37,28 @@ The value of every other key is composed from three layers, each overriding the 
 
 1. the defaults of the module's request model;
 2. `module_defaults` in the [system configuration](system.md#module-defaults): first the entries
-   under `"*"`, then those under the module's command-line name;
+   under `"*"`, then those under the module's name;
 3. the keys the request sets.
 
 Keys a request leaves out therefore take the configured defaults, and a request still overrides
 them with the keys it sets. The top-level keys are replaced, not merged: a request that sends
 `field_mappings` replaces the whole default block.
 
-| Module | API prefix | CLI name | CLI option | Documented in |
-|---|---|---|---|---|
-| Indexing | `/indexing` | `indexer` | `--index_config` | [Indexing configuration](indexing.md) |
-| Querying | `/querying` | `executor` | `--query_config` | [Querying](../usage/querying.md#query-configuration) |
-| Mining | `/mining` | `miner` | `--mining_config` | [Mining](../usage/mining.md#mining-configuration) |
-| Analyser | `/analyser` | `analyser` | `--analyser_config` | [Process analysis](../usage/analyser.md) |
-| Log manager | `/manager` | – (API only) | – | [Log management](../usage/manager.md) |
-| Tasks | `/tasks` | `tasks` | `--list`, `--inspect`, `--retrieve` | [Tasks](../usage/tasks.md) |
-| System | `/system` | `system` | `--show`, `--schema`, `--set`, `--reset` | [Changing settings at runtime](runtime.md) |
+| Module (API prefix, CLI name) | CLI option | Documented in |
+|---|---|---|
+| `indexing` | `--indexing_config` | [Indexing configuration](indexing.md) |
+| `querying` | `--querying_config` | [Querying](../usage/querying.md#query-configuration) |
+| `generation` | `--generation_config` | [Generation](../usage/generation.md#settings) |
+| `mining` | `--mining_config` | [Mining](../usage/mining.md#mining-configuration) |
+| `analyser` | `--analyser_config` | [Process analysis](../usage/analyser.md) |
+| `pipelines` | `--pipelines_config` | [Pipelines](../usage/pipelines.md#the-definition) |
+| `manager` (API only) | – | [Log management](../usage/manager.md) |
+| `tasks` | `--list`, `--inspect`, `--retrieve`, `--logs` | [Tasks](../usage/tasks.md) |
+| `system` | `--show`, `--schema`, `--set`, `--reset` | [Changing settings at runtime](runtime.md) |
 
 On the command line, the files take the same keys as the API requests, plus `log_path` for
-`indexer` and `method` for `executor` and `analyser`. Sample files for the bundled log
+`indexing` and `method` for `querying` and `analyser`. The former names `indexer`, `executor` and
+`miner` (and `--index_config`, `--query_config`) still work, with a warning. Sample files for the bundled log
 `datasets/groundtruth.csv` are in the repository's
 [`config/`](https://github.com/siesta-tool/siesta/tree/main/config) folder.
 

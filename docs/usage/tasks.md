@@ -3,7 +3,7 @@
 Almost every request runs as a **task**. A task does not depend on the HTTP connection (or
 terminal) that started it: if the connection drops, the work continues, and its result can be
 retrieved later, also after SIESTA has been restarted. Tasks can be listed, inspected and
-cancelled.
+cancelled, and each has its own [log](#task-logs).
 
 ## How a request becomes a task
 
@@ -45,10 +45,36 @@ x-siesta-pid: 3f6c2a9e8b5d4f0c9a1e7b2d6c8f0a13
 !!! warning "The HTTP status of a task is always 200"
     The header is sent before the outcome is known, so the HTTP status of a task's own response is
     always 200. To see whether it failed, check `code` in the body (`400` invalid request, `500`
-    error) or `state` in `/tasks/inspect`.
+    error) or `state` in `/tasks/inspect`, or send `Prefer: respond-async` (below).
 
 A few quick lookups answer directly, without a task or pid: `GET /indexing/batches`,
-`GET /manager/namespaces`, `GET /manager/tables`, and the `/tasks` and `/system` endpoints.
+`GET /manager/namespaces`, `GET /manager/tables`, the `/tasks` and `/system` endpoints, and every
+`/pipelines` endpoint except `run`.
+
+### Asynchronous responses
+
+Clients that do not want to keep a connection open, or that need the real HTTP status, send the
+request header `Prefer: respond-async`. The task endpoint then answers **`202 Accepted`** at once,
+with the pid and a `Location` header that points to its result:
+
+```bash
+curl -i -X POST http://localhost:8000/mining/run -H "Prefer: respond-async" \
+  -H "Content-Type: application/json" -d '{"log_name": "orders"}'
+```
+
+```text
+HTTP/1.1 202 Accepted
+x-siesta-pid: 3f6c2a9e8b5d4f0c9a1e7b2d6c8f0a13
+location: /tasks/retrieve?pid=3f6c2a9e8b5d4f0c9a1e7b2d6c8f0a13
+preference-applied: respond-async
+
+{"code": 202, "message": "Task 3f6c... accepted.", "pid": "3f6c2a9e8b5d4f0c9a1e7b2d6c8f0a13"}
+```
+
+Request the `Location` with `&wait=true` to wait for the result. `/tasks/retrieve` answers with
+the result's actual status code and content type: 200 with the JSON or file on success, and the
+`code` of the error body (400, 404, 500, ...) on failure. This is how the
+[web UI](../getting-started/ui.md) calls SIESTA.
 
 ## States
 
@@ -80,7 +106,8 @@ stateDiagram-v2
 |---|---|---|
 | `GET /tasks/list` | `state` (optional) | All tasks, newest first: pid, endpoint, parameters, state, timestamps, error, and the media type of the result. |
 | `GET /tasks/inspect` | `pid` | One task record. |
-| `GET /tasks/retrieve` | `pid`, `wait` (default `false`) | The task's response, exactly as its own request would have received it. Can be called any number of times. |
+| `GET /tasks/retrieve` | `pid`, `wait` (default `false`) | The task's response, with its actual status code and content type. Can be called any number of times. |
+| `GET /tasks/logs` | `pid`, `since` (default `0`), `limit` (default `1000`) | The task's [log](#task-logs), from line `since` on. |
 | `POST /tasks/cancel` | `pid` | Asks a queued or running task to stop. |
 
 ```bash
@@ -88,6 +115,7 @@ curl "http://localhost:8000/tasks/list"                     # all tasks
 curl "http://localhost:8000/tasks/list?state=running"       # only running ones
 curl "http://localhost:8000/tasks/inspect?pid=<pid>"        # one of them
 curl "http://localhost:8000/tasks/retrieve?pid=<pid>"       # its result; add &wait=true to wait for it
+curl "http://localhost:8000/tasks/logs?pid=<pid>"           # what it has logged so far
 curl -X POST "http://localhost:8000/tasks/cancel?pid=<pid>"
 ```
 
@@ -109,7 +137,45 @@ curl -X POST "http://localhost:8000/tasks/cancel?pid=<pid>"
 
 `/tasks/retrieve` answers with HTTP **202** while the task is queued or running (unless
 `wait=true`), **409** if it was cancelled or interrupted, **410** if its result file has been
-deleted, and **404** for an unknown pid.
+deleted, and **404** for an unknown pid. A task that failed is retrieved with the `code` of its
+error body as the HTTP status.
+
+## Task logs
+
+Each task has its own log: what SIESTA reported while running it, readable while it still runs.
+
+```bash
+curl "http://localhost:8000/tasks/logs?pid=<pid>"
+```
+
+```json
+{
+  "code": 200,
+  "pid": "3f6c2a9e8b5d4f0c9a1e7b2d6c8f0a13",
+  "state": "running",
+  "lines": [
+    {"time": "2026-12-18T10:15:02.301+00:00", "level": "INFO",
+     "logger": "siesta.modules.mining.runner", "message": "..."}
+  ],
+  "next": 1,
+  "more": false
+}
+```
+
+Each line has its `time`, `level`, the `logger` that wrote it, the `message` and, for errors, the
+`exception`. To follow a task, repeat the request with `since` set to the `next` of the previous
+answer, until `state` is no longer `queued` or `running`. `more` says that `limit` left lines out.
+
+- The log is kept as `<pid>.log` in `output/tasks`, deleted with the task, and capped at 5 MiB.
+- It holds the lines of the task's own threads, including the worker threads of a
+  [pipeline](pipelines.md) run. A Kafka stream outlives the request that started it, so its lines
+  go only to the console. Spark's own (JVM) logs are not included.
+- In the console, and in `docker logs`, each line shows the first 8 characters of the pid of the
+  task that wrote it, or `-` outside any task, so the lines of concurrent tasks can be told apart:
+
+```text
+2026-12-18 10:15:02,301 INFO [3f6c2a9e] siesta.modules.mining.runner: ...
+```
 
 ## Cancelling
 
@@ -128,7 +194,8 @@ receives the request can be cancelled; a task of another process (e.g. a command
 
 ## History and persistence
 
-Task records (`<pid>.json`) and stored responses (`<pid>.result`) are kept in `output/tasks`, and
+Task records (`<pid>.json`), stored responses (`<pid>.result`) and logs (`<pid>.log`) are kept in
+`output/tasks`, and
 the files a task produces in `output/results/<pid>/`. They are still there when SIESTA is started
 again. Only the latest `task_history` finished tasks are kept (default 200); older ones are deleted
 together with their files. A task that was running when SIESTA stopped is listed as `interrupted`.
@@ -138,14 +205,15 @@ see each other's tasks.
 
 ## From the command line
 
-Command-line runs of `indexer`, `executor`, `miner` and `analyser` are recorded as tasks too (their
-endpoint is `CLI <module>`). The `tasks` module shows them, and those of the API, without starting
-Spark:
+Command-line runs of `indexing`, `querying`, `generation`, `mining`, `analyser` and `pipelines`
+are recorded as tasks too (their endpoint is `CLI <module>`). The `tasks` module shows them, and
+those of the API, without starting Spark:
 
 ```bash
 python main.py tasks --config config/siesta.config.json --list          # one line per task
 python main.py tasks --config config/siesta.config.json --inspect <pid>  # the record
 python main.py tasks --config config/siesta.config.json --retrieve <pid> # a JSON result, or the path of the result file
+python main.py tasks --config config/siesta.config.json --logs <pid>     # its log
 ```
 
 Ctrl+C ends a command-line run, which is then listed as `interrupted`.
@@ -167,4 +235,14 @@ except requests.RequestException:
 
 if result["code"] != 200:
     print("failed:", result["message"])
+```
+
+Or without keeping the connection open:
+
+```python
+r = requests.post(f"{API}/mining/run", json={"log_name": "orders"},
+                  headers={"Prefer": "respond-async"})          # 202 at once
+result = requests.get(API + r.headers["Location"], params={"wait": True})
+result.raise_for_status()                                        # the actual status of the task
+print(result.json())
 ```

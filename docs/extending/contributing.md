@@ -2,16 +2,17 @@
 
 ## Code
 
-The SIESTA code lives in [siesta-tool/siesta](https://github.com/siesta-tool/siesta) and is released
-under the MIT License.
+The SIESTA code lives in [siesta-tool/siesta](https://github.com/siesta-tool/siesta), and the web UI
+in [siesta-tool/siesta-ui](https://github.com/siesta-tool/siesta-ui); both are released under the MIT
+License.
 
 ```text
 main.py               entry point: API server or command line
 siesta/
-  api/                turns module routes into FastAPI endpoints
-  core/               configuration, system/file/task managers, Spark session, module discovery, interfaces
+  api/                turns module routes into FastAPI endpoints; the API contract (contract.py, openapi.py)
+  core/               configuration, system/file/task managers, task logs, Spark session, module discovery, interfaces
   model/              event, table and constraint schemas
-  modules/            index, query, mine, analyser, manager, tasks, system
+  modules/            indexing, querying, generation, mining, analyser, pipelines, manager, tasks, system
                       each: main.py (routes, command line), config.py (request models),
                       runner.py (what a run does), and the algorithms
   storage/S3/         storage backend
@@ -19,7 +20,8 @@ siesta/
 config/               sample configurations
 datasets/             small sample logs (groundtruth.csv, test.csv, test.xes, ...)
 tests/                test suite, Kafka producer/consumer utilities
-ui/                   Streamlit web UI
+openapi.json          the published API contract (generated)
+ui/                   the older Streamlit front end (the web UI is siesta-ui)
 ```
 
 ## Development setup
@@ -64,6 +66,19 @@ python -m pytest tests -k support                # the tests that match a name
 ```
 
 The tests write only to the `siesta-test` bucket and clear their own logs at the start of each run.
+
+## The API contract
+
+A change to an endpoint or a response changes `openapi.json`, the contract that siesta-ui and other
+clients are built against. Raise `API_VERSION`, regenerate the document with
+`python -m siesta.api.openapi`, and call any new endpoint in `tests/test_api_contract.py`; CI
+checks all three. See [Adding a module → The API contract](modules.md#the-api-contract).
+
+## The web UI
+
+The web UI has its own repository, development server and release process: see
+[Web UI → Developing the UI](../getting-started/ui.md#developing-the-ui) and the
+[siesta-ui README](https://github.com/siesta-tool/siesta-ui#readme).
 
 ## Documentation
 

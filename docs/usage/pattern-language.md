@@ -2,7 +2,7 @@
 
 All query types take a **pattern** (SeQL): a regular-expression-like expression over activity
 labels, parsed by
-[`siesta/modules/query/parse_seql.py`](https://github.com/siesta-tool/siesta/blob/main/siesta/modules/query/parse_seql.py).
+[`siesta/modules/querying/parse_seql.py`](https://github.com/siesta-tool/siesta/blob/main/siesta/modules/querying/parse_seql.py).
 Detection evaluates the full pattern with an embedded complex event processing (CEP) engine, a
 vendored copy of [OpenCEP](https://github.com/ilya-kolchinsky/OpenCEP); statistics and exploration
 use the activity pairs the pattern implies.
@@ -99,7 +99,7 @@ bound value, so different attributes can be compared: `A[x=$1] B[y>=$1+5]` requi
 ## How patterns are evaluated
 
 Detection works in two phases
-([`detection_query.py`](https://github.com/siesta-tool/siesta/blob/main/siesta/modules/query/processors/detection_query.py)):
+([`detection_query.py`](https://github.com/siesta-tool/siesta/blob/main/siesta/modules/querying/processors/detection_query.py)):
 
 1. **Pruning with the pairs index.** The pattern is expanded into its alternatives (`||`), and for
    each alternative the ordered pairs of positive activities are derived (for `A B C`: `(A,B)`,

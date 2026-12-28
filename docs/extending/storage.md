@@ -42,6 +42,7 @@ filesystem) implements the same interface.
 | Administration | `list_namespaces`, `list_logs`, `log_exists`, `delete_log`, `delete_namespace`, `list_tables`, `read_table` |
 | Uploads | `upload_file`, `upload_file_object` (return a URI Spark can read) |
 | Batch queue | `add_pending_batch`, `list_pending_batches` (in indexing order, with `batch`, `path`, `uploaded_at`), `remove_pending_batch(..., delete_file)` |
+| Uploaded files | `list_batches` (every uploaded file of a log, indexed or not, with `batch`, `path`, `uploaded_at`, `size`), `download_batch(metadata, batch, local_path)`; used by [generation](../usage/generation.md) |
 | Indexing journal | `begin_indexing_step`, `end_indexing_step`, `rollback_indexing_step`, `get_indexing_step_state` |
 | Metadata | `read_metadata_table`, `write_metadata_table`, `read_trace_metadata_table`, `write_trace_metadata_table` |
 | Sequence and activity index | `read_sequence_table(metadata, filter_out)`, `write_sequence_table`, `read_activity_index`, `write_activity_index(..., batch_id)` |

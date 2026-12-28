@@ -1,6 +1,6 @@
 # Indexing event logs
 
-The indexing module (`Indexing`, CLI name `indexer`) reads events, assigns positions and maintains
+The indexing module (`Indexing`, CLI name `indexing`) reads events, assigns positions and maintains
 the tables every other module reads. Its request keys are listed in
 [Indexing configuration](../configuration/indexing.md).
 
@@ -49,10 +49,10 @@ Indexing a file takes two requests:
     ```
 
     ```bash
-    python main.py indexer --config config/siesta.config.json --index_config orders.index.json
+    python main.py indexing --config config/siesta.config.json --indexing_config orders.index.json
     ```
 
-    With `log_path`, the file is indexed directly. Without it, `indexer` indexes the batches
+    With `log_path`, the file is indexed directly. Without it, `indexing` indexes the batches
     uploaded through the API.
 
 | Upload form field | Default | Description |
@@ -165,7 +165,7 @@ Events can be queried after about half a minute.
 === "CLI"
 
     ```bash
-    python main.py indexer --config config/siesta.config.json --index_config orders.stream.json
+    python main.py indexing --config config/siesta.config.json --indexing_config orders.stream.json
     ```
 
     The process keeps running until interrupted (Ctrl+C).
