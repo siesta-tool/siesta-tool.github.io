@@ -15,6 +15,7 @@ copyright: >-
 theme:
   name: material
   favicon: assets/images/favicon.png
+  logo: assets/images/favicon.png
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -46,7 +47,6 @@ theme:
     - content.action.edit
     - toc.follow
   icon:
-    logo: material/chart-timeline-variant
     repo: fontawesome/brands/github
 
 extra_css:
